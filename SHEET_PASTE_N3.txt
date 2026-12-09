@@ -1,0 +1,63 @@
+===== Ô "Tên đề tài (Rõ, Mục tiêu, Phương pháp, Đối tượng)" =====
+
+DengueAlert: Hệ thống dữ liệu lớn cảnh báo sớm vượt ngưỡng dịch sốt xuất huyết từ dữ liệu khí hậu, học chuyển giao liên quốc gia cho Việt Nam.
+- Mục tiêu: dự báo xác suất số ca vượt ngưỡng dịch trước 1–3 tháng cho 64 tỉnh Việt Nam.
+- Phương pháp: Spark + Kafka. Kho đặc trưng khí hậu (KNN–IDW, trễ 0–3 tháng). LightGBM pretrain trên Mỹ Latinh/Thái Lan rồi fine-tune trên Việt Nam, so với các baseline.
+- Đối tượng: 2,83 triệu bản ghi ca bệnh của 128 nước (OpenDengue) và ~40 GB dữ liệu thời tiết theo ngày (NOAA GHCN, NASA POWER).
+
+
+===== Ô "Mô tả đề tài (Mô tả kỹ)" =====
+
+1. VẤN ĐỀ
+Sốt xuất huyết lưu hành ở Việt Nam, bùng dịch theo mùa. CDC tỉnh cần được cảnh báo trước vài tuần khi số ca sắp vượt ngưỡng dịch, để kịp phun hóa chất, diệt lăng quăng và chuẩn bị giường bệnh. Các nghiên cứu hiện nay có ba hạn chế:
+- Thường chỉ làm cho một nước và đánh giá bằng RMSE trên số ca. RMSE không cho biết cảnh báo có kịp hay không.
+- Không chia sẻ pipeline xử lý dữ liệu khí hậu.
+- Không chuyển giao giữa các nước, trong khi dữ liệu chi tiết của Việt Nam còn ít.
+
+2. MỤC TIÊU
+Xây dựng hệ thống Spark + Kafka kết hợp 2,83 triệu bản ghi ca bệnh của 128 nước với ~40 GB dữ liệu thời tiết theo ngày, nhằm:
+(i) Dự báo xác suất vượt ngưỡng dịch trước 1, 2, 3 tháng cho 64 tỉnh Việt Nam.
+(ii) Đo lợi ích của học chuyển giao từ các nước giàu dữ liệu (Brazil, Colombia, Mexico, Peru, Thái Lan, Đài Loan).
+(iii) Mô phỏng luồng báo cáo giám sát qua Kafka để phát cảnh báo theo thời gian thực.
+(iv) Đánh giá cả độ chính xác của mô hình lẫn hiệu năng của hệ thống.
+
+3. ĐIỂM MỚI
+(1) Đánh giá theo quyết định. Thay RMSE bằng precision/recall của sự kiện vượt ngưỡng (endemic channel), số tháng báo trước (lead time) và đường cong chi phí theo ngân sách cảnh báo.
+(2) Học chuyển giao liên quốc gia. Pretrain trên Mỹ Latinh/Thái Lan, fine-tune trên Việt Nam. Vẽ đường cong "cần bao nhiêu năm dữ liệu địa phương thì không còn cần chuyển giao".
+(3) Kho đặc trưng khí hậu dùng lại được trên Spark. Nén GHCN thành Parquet phân vùng, ghép trạm với tỉnh bằng KNN–IDW, tính đặc trưng trễ 0–3 tháng. Benchmark broadcast join so với shuffle join, và speedup từ 1 đến 4 worker.
+
+4. DỮ LIỆU (đều công khai, tải trực tiếp, không cần tài khoản)
+- OpenDengue V1.3.1: 2.834.996 dòng, 128 nước. Việt Nam có 64 tỉnh × tháng (1994–2010) và toàn quốc × tuần (2016–2024). Brazil có dữ liệu cấp huyện × tuần. Giấy phép CC BY 4.0.
+- NOAA GHCN-Daily: ~1,3 GB/năm × 32 năm (1993–2024) ≈ 40 GB. Giấy phép CC0.
+- NASA POWER: nhiệt độ, độ ẩm, lượng mưa theo ngày, từ năm 1981. Miễn phí.
+- geoBoundaries: ranh giới hành chính cấp tỉnh/huyện. Public domain.
+
+5. PHƯƠNG PHÁP
+- Pipeline: tải dữ liệu → Spark làm sạch, nén Parquet → ghép trạm khí tượng với tỉnh (KNN–IDW) → kho đặc trưng → mô hình → Kafka + Spark Structured Streaming chấm điểm → dashboard.
+- Nhãn: số ca vượt ngưỡng endemic channel (trung bình + 2σ của 5 năm trước).
+- Chống rò rỉ dữ liệu: độ trễ báo cáo 1 tháng. Chia train/val/test theo thời gian.
+- Mô hình:
+  + Baseline: climatology, persistence, logistic regression.
+  + SOTA: LightGBM.
+  + Đề xuất: LightGBM pretrain liên quốc gia rồi fine-tune trên Việt Nam. So sánh với zero-shot và huấn luyện gộp có trọng số.
+- Giải thích bằng SHAP: yếu tố khí hậu nào làm tăng nguy cơ.
+
+6. ĐÁNH GIÁ
+- Mô hình:
+  + PR-AUC (chỉ số chính), ROC-AUC, Brier, F1 ở mỗi tầm 1/2/3 tháng.
+  + Theo sự kiện: tỉ lệ phát hiện, lead time trung bình, số cảnh báo sai trên mỗi tỉnh-năm.
+  + Đường cong chi phí.
+  + Khoảng tin cậy 95% bằng block bootstrap.
+- Hệ thống:
+  + Thời gian và dung lượng của CSV so với Parquet.
+  + Lợi ích của partition pruning.
+  + Broadcast join so với shuffle join.
+  + Speedup từ 1 đến 4 worker.
+  + Streaming: thông lượng (msg/s), độ trễ p50/p95.
+
+7. SẢN PHẨM
+- Dashboard Streamlit: bản đồ nguy cơ các tỉnh, biểu đồ lead time, giải thích SHAP, đường cong chi phí, bảng hiệu năng hệ thống.
+- Mã nguồn có kiểm thử, Docker để chạy lại.
+- Báo cáo và video demo.
+
+GIỚI HẠN: dữ liệu mở cấp tỉnh của Việt Nam chỉ có đến năm 2010, nên phần đánh giá theo tỉnh là hồi cứu. Giai đoạn 2016–2024 chỉ có số liệu cấp toàn quốc.

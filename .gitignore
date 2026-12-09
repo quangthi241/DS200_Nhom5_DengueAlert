@@ -1,0 +1,41 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+
+# Python / Virtualenv
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Big Data / Spark / Data artifacts (kept outside repo in $DENGUE_DATA)
+data/
+outputs/
+*.parquet
+*.csv.gz
+spark-warehouse/
+metastore_db/
+derby.log
+checkpoints/
+
+# LaTeX build artifacts (keep main.pdf and generated figures/*.pdf)
+06_Report/*.aux
+06_Report/*.bbl
+06_Report/*.blg
+06_Report/*.fdb_latexmk
+06_Report/*.fls
+06_Report/*.lof
+06_Report/*.log
+06_Report/*.lot
+06_Report/*.out
+06_Report/*.synctex.gz
+06_Report/*.toc
+06_Report/*.xdv
+06_Report/chapters/*.aux

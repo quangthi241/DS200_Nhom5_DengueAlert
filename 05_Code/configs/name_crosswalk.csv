@@ -1,0 +1,3 @@
+iso,adm_level,opendengue_name,boundary_name,note
+XXX,ADM1,TEN TRONG OPENDENGUE,Tên trong geoBoundaries,DÒNG MẪU (iso XXX không dùng) - thêm dòng thật cho đơn vị nằm trong outputs/e0/unmatched_units.csv
+VNM,ADM1,HA TAY,Hà Nội,Hà Tây sáp nhập vào Hà Nội năm 2008; geoBoundaries hiện tại không còn Hà Tây -> dùng tâm Hà Nội (cách < 50 km; chấp nhận được với bán kính trạm 150 km)

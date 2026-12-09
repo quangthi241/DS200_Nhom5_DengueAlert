@@ -1,0 +1,285 @@
+% ============================================================================
+%  CHƯƠNG 3. PHƯƠNG PHÁP
+%  Nguồn: 04_Design/DESIGN_N3_DengueAlert.md, mục 4, 6, 9
+% ============================================================================
+\clearpage
+\section{Phương pháp}
+\label{sec:method}
+
+\subsection{Kiến trúc tổng thể}
+
+Hình~\ref{fig:arch} là kiến trúc DengueAlert, gồm bốn tầng:
+\begin{enumerate}
+  \item \textbf{Thu thập:} tải năm nguồn dữ liệu công khai (Mục~\ref{sec:data}), kiểm tra checksum và lưu nguyên
+        trạng vào \code{raw/}.
+  \item \textbf{Spark batch:} chuyển CSV sang Parquet phân vùng, chuẩn hóa chuỗi ca bệnh, gán nhãn vượt ngưỡng,
+        ghép trạm với đơn vị hành chính và xây kho đặc trưng.
+  \item \textbf{Mô hình:} huấn luyện và đánh giá baseline, LightGBM và các cấu hình chuyển giao; xuất file dự
+        đoán chuẩn hóa vào \code{outputs/preds/}.
+  \item \textbf{Streaming và hiển thị:} Kafka phát lại báo cáo giám sát; Spark Structured Streaming cập nhật đặc
+        trưng, chấm điểm bằng mô hình đã lưu và đẩy cảnh báo ra topic \code{dengue.alerts} và dashboard Streamlit.
+\end{enumerate}
+Hạ tầng gồm Spark 3.5 (\code{local[N]} trên laptop hoặc cụm standalone 1 master + 2--3 worker qua Docker), Kafka
+chế độ KRaft (Docker), Python 3.11, LightGBM, Streamlit và Plotly.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, fb/.append style={font=\scriptsize, minimum height=0.85cm}]
+  % cột 1: nguồn
+  \node[fgray, text width=2.0cm] (d1) at (0,3.2) {\textbf{D1} OpenDengue\\2,83 triệu dòng};
+  \node[fgray, text width=2.0cm] (d2) at (0,1.9) {\textbf{D2} GHCN-Daily\\$\sim$40\,GB CSV};
+  \node[fgray, text width=2.0cm] (d3) at (0,0.6) {\textbf{D3} trạm,\\inventory};
+  \node[fgray, text width=2.0cm] (d4) at (0,-0.7) {\textbf{D4} NASA POWER\\(độ ẩm)};
+  \node[fgray, text width=2.0cm] (d5) at (0,-2.0) {\textbf{D5}\\geoBoundaries};
+  % cột 2-3: Spark batch
+  \node[fblue, text width=2.5cm] (dn) at (3.5,3.2) {\code{dengue\_normalize}\\+ nhãn vượt ngưỡng};
+  \node[fblue, text width=2.5cm] (g2p) at (3.5,1.9) {\code{ghcn\_to\_parquet}\\year=, country=};
+  \node[fblue, text width=2.5cm] (sj) at (3.5,0.6) {\code{station\_unit\_join}\\$k{=}3$, $\le$150\,km, IDW};
+  \node[fblue, text width=2.5cm] (uc) at (3.5,-2.0) {\code{unit\_centroids}\\ghép tên + tâm};
+  \node[fblue, text width=2.5cm] (bf) at (6.9,3.2) {\code{build\_features}\\country=, horizon=};
+  \node[fblue, text width=2.5cm] (cm) at (6.9,1.25) {\code{climate\_monthly}\\khí hậu tháng/đơn vị};
+  % cột 4: mô hình
+  \node[fgreen, text width=2.3cm] (tr) at (10.2,3.2) {\code{experiments.run\_e*}\\B0--B2, M1, T0--T2};
+  \node[fgreen, text width=2.3cm] (pr) at (10.2,1.9) {\code{outputs/preds/}\\\code{*.parquet}};
+  \node[forange, text width=2.3cm] (mr) at (10.2,0.6) {\code{make\_report}\\bảng + hình};
+  \node[fb, text width=1.7cm] (rp) at (13.1,0.6) {Báo cáo\\LaTeX};
+  % streaming
+  \node[fred, text width=2.5cm] (kp) at (6.9,-2.0) {Kafka producer\\phát lại có trễ};
+  \node[fred, text width=2.3cm] (ss) at (10.2,-2.0) {Structured Streaming\\chấm điểm};
+  \node[fred, text width=1.7cm] (db) at (13.1,-2.0) {Dashboard\\Streamlit};
+  % mũi tên
+  \draw[farr] (d1) -- (dn);
+  \draw[farr] (d2) -- (g2p);
+  \draw[farr] (d3) -- (sj);
+  \draw[farr] (d5) -- (uc);
+  \draw[farr] (uc) -- (sj);
+  \draw[farr] (d4.east) -- (5.4,-0.7) |- ([yshift=-0.2cm]cm.west);
+  \draw[farr] (g2p.east) -- (5.4,1.9) |- ([yshift=0.2cm]cm.west);
+  \draw[farr] (sj.east) -- (5.0,0.6) |- (cm.west);
+  \draw[farr] (cm) -- (bf);
+  \draw[farr] (dn) -- (bf);
+  \draw[farr] (bf) -- (tr);
+  \draw[farr] (tr) -- (pr);
+  \draw[farr] (pr) -- (mr);
+  \draw[farr] (mr) -- (rp);
+  \draw[farr] (bf.east) ++(0,-0.25) -- (8.45,2.95) |- (kp.east);
+  \draw[farr] (kp) -- (ss);
+  \draw[farr] (tr.east) -- (11.7,3.2) |- node[fnote, pos=0.4, right] {mô hình T1} (ss.east);
+  \draw[farr] (ss.south) -- ++(0,-0.35) -| (db.south);
+  \begin{scope}[on background layer]
+    \node[band, fit=(d1)(d5), inner sep=4pt, label={[fnote]above:Nguồn công khai}] {};
+    \node[band, fit=(dn)(uc)(bf)(cm), inner sep=4pt, label={[fnote]above:Spark batch}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Kiến trúc DengueAlert. Xám: nguồn dữ liệu; xanh dương: job Spark batch; xanh lá: mô hình; cam: tổng hợp
+báo cáo; đỏ: streaming và hiển thị. Mọi số trong báo cáo được \code{make\_report.py} sinh từ \code{outputs/}.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Tiền xử lý chuỗi ca bệnh}
+\label{sec:preproc}
+
+\begin{itemize}
+  \item \textbf{Đơn vị không gian:} \code{unit\_id} = \code{ISO\_A0} + ``\code{|}'' + \code{full\_name} của OpenDengue.
+  \item \textbf{Độ phân giải chung là tháng.} Chuỗi tuần được gộp thành tháng: một tuần thuộc tháng chứa ngày
+        giữa tuần (\code{calendar\_start\_date} + 3 ngày). Lý do: số liệu cấp tỉnh của Việt Nam chỉ có theo tháng.
+  \item \textbf{Gộp trùng:} khi một cặp (đơn vị, tháng) có nhiều bản ghi, ưu tiên bản có \code{T\_res} mịn hơn
+        (tuần trước tháng), rồi lấy \code{dengue\_total} lớn nhất.
+  \item \textbf{Lọc đơn vị nguồn:} chỉ giữ đơn vị có trung bình $\ge 5$ ca/tháng và $\ge 60$ tháng dữ liệu. Brazil
+        giữ tối đa 1.500 đơn vị nhiều ca nhất (\code{source.max\_units\_per\_country}).
+\end{itemize}
+
+\subsection{Gán nhãn vượt ngưỡng dịch}
+\label{sec:labels}
+
+Ký hiệu $c_{u,t}$ là số ca của đơn vị $u$ trong tháng $t$, $m(t)$ là tháng lịch và $y(t)$ là năm của $t$. Đặt
+$z_{u,t} = \log(1 + c_{u,t})$. Ngưỡng endemic channel~\cite{bortman1999canal} tính từ $K$ năm trước, cùng tháng lịch:
+\begin{equation}
+\label{eq:thr}
+\theta_{u,t} \;=\; \mu_{u,t} + k_\sigma\,\sigma_{u,t},\qquad
+\mu_{u,t} = \frac{1}{|\mathcal{H}|}\sum_{s\in\mathcal{H}_{u,t}} z_{u,s},\quad
+\sigma_{u,t} = \operatorname{sd}\{z_{u,s}: s\in\mathcal{H}_{u,t}\},
+\end{equation}
+với $\mathcal{H}_{u,t} = \{s : m(s) = m(t),\; y(t)-K \le y(s) \le y(t)-1,\; c_{u,s}\text{ không thiếu}\}$, $K=5$,
+$k_\sigma=2$. Nếu $|\mathcal{H}_{u,t}| < 3$ thì $\theta_{u,t}$ không xác định và tháng đó không được gán nhãn.
+Nhãn vượt ngưỡng và nhãn khởi phát:
+\begin{align}
+e_{u,t} &= \mathbb{1}\!\left[\, z_{u,t} > \theta_{u,t} \;\wedge\; c_{u,t} \ge c_{\min} \right],\qquad c_{\min}=10, \label{eq:exceed}\\
+o_{u,t} &= \mathbb{1}\!\left[\, e_{u,t}=1 \;\wedge\; e_{u,t-1}=0 \right]. \label{eq:onset}
+\end{align}
+Điều kiện $c_{\min}$ tránh gọi ``dịch'' khi số ca rất nhỏ (ví dụ từ 0 lên 3 ca). Phân tích độ nhạy (E4) thay
+$k_\sigma \in \{1{,}5;\, 2;\, 2{,}5\}$ và thay $\mu+k\sigma$ bằng phân vị 75.
+
+\subsection{Thông tin có sẵn tại thời điểm dự báo}
+\label{sec:leakage}
+
+Rò rỉ thông tin từ tương lai là lỗi phổ biến nhất trong dự báo dịch tễ: nó làm kết quả đẹp trên giấy nhưng
+không dùng được trong thực tế. Đồ án cố định ba quy tắc (Hình~\ref{fig:timeline}):
+\begin{enumerate}
+  \item \textbf{Gốc dự báo} $t$ là cuối tháng $t$.
+  \item \textbf{Độ trễ báo cáo} $d$ (mặc định 1 tháng): tại gốc $t$ chỉ biết số ca đến tháng $t-d$. Khí hậu
+        (quan trắc gần thời gian thực) biết đến hết tháng $t$.
+  \item \textbf{Tầm dự báo} $h \in \{1,2,3\}$: nhãn là $y_{u,t,h} = e_{u,t+h}$.
+\end{enumerate}
+Ngưỡng $\theta$ trong đặc trưng chỉ dùng các năm trước $y(t)$. Thống kê chuẩn hóa (trung bình khí hậu dùng cho dị
+thường, scaler của logistic) chỉ tính trên tập train. Kiểm thử bắt buộc \code{tests/test\_no\_leakage.py} xây
+đặc trưng hai lần, lần thứ hai đã xóa mọi dữ liệu sau $t-d$, và yêu cầu đặc trưng tại gốc $t$ giống hệt nhau.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1.15cm,y=1cm]
+  \draw[thick,-{Stealth}] (0,0) -- (11.3,0) node[right,font=\scriptsize]{tháng};
+  \foreach \x/\l in {1/$t{-}4$,2/$t{-}3$,3/$t{-}2$,4/$t{-}1$,5/$t$,6/$t{+}1$,7/$t{+}2$,8/$t{+}3$}{
+    \draw (\x*1.2,0.08) -- (\x*1.2,-0.08); \node[font=\scriptsize,below] at (\x*1.2,-0.1) {\l};}
+  \fill[uitblue!25] (1.2,0.35) rectangle (4.8,0.65);
+  \node[font=\scriptsize,anchor=west] at (0.0,0.95) {Số ca đã biết (đến $t-d$, $d{=}1$)};
+  \fill[okgreen!30] (1.2,-0.95) rectangle (6.0,-0.65);
+  \node[font=\scriptsize,anchor=west] at (0.0,-1.25) {Khí hậu đã biết (đến hết tháng $t$), dùng trễ 0--3 tháng};
+  \draw[warnorange,very thick] (6.0,-1.5) -- (6.0,1.4) node[above,font=\scriptsize\bfseries,text=warnorange]{gốc dự báo $t$};
+  \foreach \x/\h in {7.2/1,8.4/2,9.6/3}{
+    \node[fred, minimum height=0.5cm, inner sep=1pt, font=\scriptsize] at (\x,0.5) {$e_{t+\h}$};}
+  \node[font=\scriptsize,text=badred] at (8.4,1.1) {nhãn $y_{t,h}$, $h=1,2,3$};
+  \fill[pattern=north east lines, pattern color=black!30] (4.8,0.35) rectangle (6.0,0.65);
+  \node[font=\tiny,text=black!60] at (5.4,0.15) {chưa báo cáo};
+\end{tikzpicture}
+\caption{Thông tin có sẵn tại gốc dự báo $t$. Số ca có độ trễ báo cáo $d=1$ tháng; khí hậu biết đến hết tháng
+$t$; nhãn là trạng thái vượt ngưỡng ở tháng $t+h$.}
+\label{fig:timeline}
+\end{figure}
+
+\subsection{Gán khí hậu cho đơn vị hành chính}
+\label{sec:idw}
+
+\paragraph{Tâm đơn vị.} Tâm (centroid) lấy từ ranh giới geoBoundaries ADM1/ADM2. Tên OpenDengue được đối chiếu với
+tên geoBoundaries sau khi bỏ dấu (\code{unidecode}) bằng so khớp mờ (\code{rapidfuzz}, ngưỡng điểm 90). Các cặp
+không khớp được sửa tay trong \code{configs/name\_crosswalk.csv}. Tỷ lệ ghép được báo trong E0.
+
+\paragraph{Nội suy IDW.} Với đơn vị $u$ và ngày $\tau$, gọi $\mathcal{S}_{u,\tau}$ là tối đa $k=3$ trạm GHCN gần
+nhất trong bán kính $R=150$\,km có quan trắc biến $v$ ngày đó. Khoảng cách $\delta_{u,s}$ tính bằng công thức
+haversine. Giá trị nội suy:
+\begin{equation}
+\label{eq:idw}
+\hat{x}^{(v)}_{u,\tau} = \frac{\sum_{s\in\mathcal{S}_{u,\tau}} w_{u,s}\, x^{(v)}_{s,\tau}}{\sum_{s\in\mathcal{S}_{u,\tau}} w_{u,s}},
+\qquad w_{u,s} = \frac{1}{\max(\delta_{u,s},\,1\,\text{km})^{2}}.
+\end{equation}
+Giá trị ngày được gộp thành tháng: trung bình \code{tmean}, \code{tmax}, \code{tmin}; tổng \code{prcp\_sum}; số
+ngày mưa $\ge 1$\,mm (\code{rain\_days}); chuỗi ngày khô dài nhất (\code{max\_dry\_spell}). Chỉ số
+\code{climate\_coverage} là tỷ lệ ngày trong tháng có ít nhất một trạm. Với nước đích, nếu không có trạm trong bán
+kính hoặc \code{climate\_coverage} $< 0{,}6$, giá trị được bù bằng NASA POWER tại tâm đơn vị và cờ
+\code{climate\_source} ghi rõ nguồn. POWER cũng cung cấp độ ẩm tương đối \code{rh\_mean}, biến mà GHCN không có.
+
+\paragraph{Hiện thực Spark.} Bảng ánh xạ trạm $\to$ đơn vị (vài chục nghìn dòng) được tính một lần bằng
+cross-join có lọc theo hộp bao (bounding box) rồi tính haversine. Sau đó bảng này được \emph{broadcast} khi ghép
+với bảng quan trắc ngày (hàng trăm triệu dòng). Thí nghiệm S3 so sánh với sort-merge join.
+
+\subsection{Kho đặc trưng}
+\label{sec:features}
+
+Mỗi dòng của kho đặc trưng là một cặp (đơn vị, gốc $t$). Kho được lưu Parquet, phân vùng theo \code{country} và
+\code{horizon}, tính bằng hàm cửa sổ Spark (\code{lag}, trung bình trượt) theo \code{unit\_id} và sắp theo thời
+gian.
+
+\begin{table}[H]
+\centering
+\caption{Các nhóm đặc trưng ($d$ là độ trễ báo cáo). Từ điển dữ liệu đầy đủ ở Phụ lục~\ref{app:dict}.}
+\label{tab:features}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.0cm} L@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Đặc trưng} \\
+\midrule
+Ca bệnh (đã trễ) & \code{z\_lag\{d..d+2\}}, \code{z\_lag12}, \code{z\_clim\_target}, \code{thr\_target} (trung bình $z$ và ngưỡng của tháng đích, chỉ từ $K$ năm trước), \code{exceed\_lag\{d\}}, \code{z\_minus\_thr\_lag\{d\}} \\
+Khí hậu tháng & \code{tmean}, \code{tmax}, \code{tmin}, \code{prcp\_sum}, \code{rain\_days}, \code{max\_dry\_spell}, \code{rh\_mean} (khi có POWER); mỗi biến lấy trễ 0--3 tháng \\
+Dị thường khí hậu & \code{\{var\}\_anom} = giá trị $-$ trung bình cùng tháng lịch của đơn vị, tính trên tập train \\
+Lịch, địa lý & \code{month\_sin}, \code{month\_cos}, \code{abs\_lat}, \code{hemisphere} \\
+Chất lượng & \code{n\_stations}, \code{climate\_coverage}, \code{climate\_source} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Đặc trưng ca bệnh được biểu diễn \emph{tương đối} so với chính đơn vị (log, so với trung bình cùng tháng, so với
+ngưỡng). Nhờ vậy, một tỉnh có 50 ca/tháng và một bang có 50.000 ca/tháng có thể dùng chung một mô hình, điều kiện
+cần cho học chuyển giao.
+
+\subsection{Mô hình}
+\label{sec:models}
+
+\begin{table}[H]
+\centering
+\caption{Các mô hình. Mỗi tầm $h$ có một mô hình riêng; seed $\in\{0,1,2\}$.}
+\label{tab:models}
+\small
+\begin{tabularx}{\textwidth}{@{}l p{4.3cm} p{2.3cm} L@{}}
+\toprule
+\textbf{Mã} & \textbf{Mô hình} & \textbf{Huấn luyện trên} & \textbf{Ghi chú} \\
+\midrule
+B0 & Climatology: $P(e{=}1)$ = tần suất vượt ngưỡng cùng tháng lịch của đơn vị trong train & đích & baseline mùa vụ \\
+B1 & Persistence: dự báo = \code{exceed\_lag\{d\}} & --- & \\
+B2 & Hồi quy logistic L2 (Spark MLlib) & đích & đặc trưng chuẩn hóa \\
+M1 & LightGBM~\cite{ke2017lightgbm} / Spark \code{GBTClassifier} & đích & mô hình chính \\
+M2 & GRU, cửa sổ 12 tháng (PyTorch) & đích & \emph{tùy chọn} \\
+T0 & M1 huấn luyện trên nguồn, dùng \emph{zero-shot} trên đích & nguồn & \\
+T1 & M1 nguồn $\to$ \emph{tinh chỉnh} trên đích (\code{init\_model}, learning rate nhỏ hơn) & nguồn + đích & \textbf{đề xuất chính} \\
+T2 & M1 \emph{gộp} nguồn + đích, trọng số mẫu đích $w\in\{1,5,10\}$ & nguồn + đích & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Học chuyển giao.} Ba tập nguồn được so sánh: (a) chỉ Mỹ Latinh (Brazil, Colombia, Mexico, Peru); (b) Mỹ
+Latinh + Thái Lan + Đài Loan; (c) chỉ châu Á (Thái Lan, Đài Loan). T1 khởi tạo từ mô hình nguồn rồi thêm cây
+bằng dữ liệu đích, với learning rate bằng một nửa và số vòng chọn bằng early stopping trên val của đích.
+
+\paragraph{Đường cong hiệu quả dữ liệu.} Để trả lời phần thứ hai của RQ2, M1 (chỉ dữ liệu đích) và T1 được huấn
+luyện với $k \in \{1,2,3,5,8\}$ năm train gần nhất của đích (cửa sổ kết thúc năm 2004). Điểm giao nhau của hai
+đường cong PR-AUC theo $k$ cho biết cần bao nhiêu năm dữ liệu địa phương thì chuyển giao hết có lợi.
+
+\paragraph{Chọn ngưỡng quyết định.} Với mỗi mô hình và tầm $h$, ngưỡng $\tau_h$ được chọn trên val để F1 lớn nhất.
+Với đường cong chi phí, $\tau$ được chọn trên val để cực tiểu
+$C_{\text{miss}}\cdot\mathrm{FN} + C_{\text{alarm}}\cdot\mathrm{FP}$ ứng với từng tỷ lệ
+$C_{\text{miss}}/C_{\text{alarm}} \in \{1,2,5,10\}$, rồi áp nguyên lên test.
+
+\subsection{Chỉ số theo sự kiện}
+\label{sec:eventmetrics}
+
+Thuật toán~\ref{alg:lead} tính tỷ lệ phát hiện và lead time. Với mỗi khởi phát $o_{u,t_0}=1$ trong tập test, ta
+tìm tầm dự báo dài nhất mà tại gốc $t_0-h$ mô hình đã cảnh báo đúng cho tháng $t_0$:
+\begin{equation}
+\label{eq:lead}
+\mathrm{LT}(u,t_0) = \max\{\, h \in \{1,2,3\} : p_{u,\,t_0-h,\,h} \ge \tau_h \,\}, \qquad \mathrm{LT}=0 \text{ nếu tập rỗng.}
+\end{equation}
+Lead time trung bình là trung bình của $\mathrm{LT}$ trên mọi khởi phát; tỷ lệ phát hiện là tỷ lệ khởi phát có
+$\mathrm{LT}\ge 1$. Cảnh báo sai mỗi unit-năm bằng số dự báo dương sai ($p\ge\tau_h$, $y=0$) chia cho số unit-năm.
+
+\begin{algorithm}[H]
+\caption{Gán nhãn vượt ngưỡng và tính lead time trên tập test}
+\label{alg:lead}
+\KwIn{chuỗi ca $c_{u,t}$; dự báo $p_{u,t,h}$; ngưỡng quyết định $\tau_h$; $K{=}5$, $k_\sigma{=}2$, $c_{\min}{=}10$}
+\KwOut{tỷ lệ phát hiện, lead time trung bình, cảnh báo sai / unit-năm}
+\ForEach{đơn vị $u$ và tháng $t$}{
+  $\mathcal{H} \leftarrow \{ z_{u,s} : m(s)=m(t),\ y(t)-K \le y(s) < y(t)\}$\;
+  \If{$|\mathcal{H}| < 3$}{$e_{u,t} \leftarrow$ \code{NaN}; \Continue}
+  $\theta_{u,t} \leftarrow \operatorname{mean}(\mathcal{H}) + k_\sigma \operatorname{sd}(\mathcal{H})$\;
+  $e_{u,t} \leftarrow \mathbb{1}[z_{u,t} > \theta_{u,t} \wedge c_{u,t} \ge c_{\min}]$;\quad
+  $o_{u,t} \leftarrow \mathbb{1}[e_{u,t}=1 \wedge e_{u,t-1}=0]$\;
+}
+$L \leftarrow [\,]$\;
+\ForEach{$(u,t_0)$ trong test với $o_{u,t_0}=1$}{
+  $\ell \leftarrow 0$\;
+  \ForEach{$h \in \{3,2,1\}$}{
+    \If{$p_{u,t_0-h,h} \ge \tau_h$}{$\ell \leftarrow h$; \textbf{dừng}}
+  }
+  thêm $\ell$ vào $L$\;
+}
+\Return $\frac{|\{\ell\in L:\ell\ge1\}|}{|L|}$,\ $\operatorname{mean}(L)$,\ $\frac{\#\{p_{u,t,h}\ge\tau_h,\ y_{u,t,h}=0\}}{\#\text{unit-năm}}$\;
+\end{algorithm}
+
+\subsection{Luồng streaming}
+\label{sec:streaming}
+
+Producer Kafka đọc chuỗi theo thứ tự thời gian và phát hai topic: \code{dengue.reports} (một thông điệp cho mỗi
+cặp đơn vị--tháng, phát sau $d$ tháng mô phỏng) và \code{climate.daily} (quan trắc ngày của các trạm liên quan).
+Một ``tháng mô phỏng'' tương ứng với một khoảng thời gian thật cấu hình được, và hệ số khuếch đại $N$ cho phép
+phát lại chuỗi tuần của Brazil nhiều lần để đo tải. Spark Structured Streaming đọc hai topic, cập nhật trạng thái
+đặc trưng theo \code{unit\_id} (\code{applyInPandasWithState}), chấm điểm bằng mô hình T1 đã lưu và ghi cảnh báo
+($p\ge\tau_h$) ra topic \code{dengue.alerts} cùng sink Parquet cho dashboard. Độ trễ đầu--cuối được đo bằng hiệu
+giữa dấu thời gian ghi vào sink và dấu thời gian producer đính trong thông điệp.

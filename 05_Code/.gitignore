@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+# Dữ liệu và kết quả nằm ngoài Google Drive (DENGUE_DATA); không commit
+data/
+outputs/
+*.parquet
+*.csv.gz
+spark-warehouse/
+metastore_db/
+checkpoints/
+.ipynb_checkpoints/

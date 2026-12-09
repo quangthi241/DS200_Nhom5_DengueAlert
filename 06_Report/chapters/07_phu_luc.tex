@@ -1,0 +1,171 @@
+% ============================================================================
+%  PHỤ LỤC
+% ============================================================================
+\clearpage
+\appendix
+\section*{Phụ lục}
+\addcontentsline{toc}{section}{Phụ lục}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+
+\subsection{Quy trình thực nghiệm bắt buộc}
+\label{app:protocol}
+
+Nhóm phải theo quy trình này khi chạy E0--E4 và S1--S5. Lệnh chính xác, đủ cờ, nằm trong \code{05\_Code/RUNBOOK.md}.
+Khi phụ lục và RUNBOOK khác nhau về lệnh, theo RUNBOOK. Khi khác nhau về phương pháp, theo đặc tả
+\code{04\_Design/}\allowbreak\code{DESIGN\_N3\_DengueAlert.md}. Năm quy tắc:
+\begin{enumerate}
+  \item Chạy theo đúng thứ tự ở Hình~\ref{fig:workflow}. Không chạy E1 trở đi khi E0 chưa đạt các mục kiểm tra dưới đây.
+  \item Chỉ chọn ngưỡng $\tau_h$, siêu tham số và cấu hình chuyển giao trên val. Không mở cột test để chọn, kể cả
+        khi số trên test ``đẹp'' hơn.
+  \item Không gõ tay số vào báo cáo. Mọi ô \tbd{} và mọi hình được \code{make\_report.py} sinh vào
+        \code{06\_Report/tables/} và \code{06\_Report/figures/} theo Bảng~\ref{tab:protocol}.
+  \item Không sửa tay file trong \code{outputs/preds/}. Muốn chạy lại thì xóa file đó và chạy lại đúng lệnh.
+  \item Ghi mọi quyết định cắt giảm (bớt năm GHCN, bỏ M2, gộp tập test ĐNÁ, \dots) vào \code{outputs/budget.md}
+        và nêu lại trong báo cáo.
+\end{enumerate}
+
+\paragraph{Kiểm tra go/no-go sau E0 (tuần 1--2).} Mục nào không đạt thì dừng, xử lý theo đặc tả mục 11.
+\begin{itemize}[label=$\square$]
+  \item \textbf{1. Ghép tên:} $\ge 56/64$ tỉnh Việt Nam ghép tự động với geoBoundaries; phần còn lại có trong
+        \code{configs/name\_crosswalk.csv}.
+  \item \textbf{2. Độ phủ khí hậu:} tối thiểu 40/64 tỉnh có \code{climate\_coverage} $\ge 0{,}6$ (GHCN hoặc POWER) trong 1997--2010.
+  \item \textbf{3. Số khởi phát:} tập test Việt Nam có $\ge 40$ onset; nếu không, gộp tập test ĐNÁ.
+  \item \textbf{4. Kiểm thử rò rỉ:} \code{pytest tests/test\_no\_leakage.py} đạt.
+  \item \textbf{5. Baseline chạy được:} B0 cho PR-AUC trên val Việt Nam và Thái Lan (giá trị bất kỳ, không lỗi).
+  \item \textbf{6. Thời gian S1:} chuyển một năm GHCN sang Parquet; ngoại suy toàn bộ $\le 3$ giờ. Nếu không, lọc
+        trạm theo nước liên quan và ghi vào \code{budget.md}.
+\end{itemize}
+
+\subsection{Ánh xạ file kết quả $\to$ bảng và hình}
+\label{app:mapping}
+
+\begin{table}[H]
+\centering
+\caption{Mỗi bước sinh file nào và điền vào đâu trong báo cáo. \code{O = outputs}, \code{R = 06\_Report}.}
+\label{tab:protocol}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.9cm} >{\raggedright\arraybackslash}p{3.2cm}
+  >{\raggedright\arraybackslash}p{3.6cm} L@{}}
+\toprule
+\textbf{Bước} & \textbf{Lệnh (RUNBOOK)} & \textbf{Đầu ra} & \textbf{Điền vào} \\
+\midrule
+E0 & \code{ingest.*}, \code{normalize}, \code{labels}, \code{jobs.unit\_centroids}, \code{experiments.run\_e0} & \code{O/e0/*.csv} & \code{R/tables/tab\_e0\_coverage.tex} (Bảng~\ref{tab:e0}); \code{R/figures/fig\_coverage.pdf} (Hình~\ref{fig:coverage}) \\
+\addlinespace
+S1, S2 & \code{jobs.ghcn\_to\_parquet}, \code{jobs.bench\_query} & \code{O/sys/s1.csv}, \code{s2.csv} & \code{tab\_sys.tex} (Bảng~\ref{tab:sys}) \\
+\addlinespace
+S3, S4 & \code{jobs.station\_unit\_join --join broadcast|shuffle}, \code{jobs.climate\_monthly}, \code{jobs.build\_features}; \code{scripts/run\_scaling.sh} (N = 1, 2, 4) & \code{O/sys/s3.csv}, \code{s4.csv}; kho đặc trưng & \code{tab\_sys.tex}; \code{fig\_scaling.pdf} (Hình~\ref{fig:scaling}) \\
+\addlinespace
+E1, E2 & \code{experiments.run\_e1}, \code{experiments.run\_e2} & \code{O/preds/E1\_*.parquet}, \code{E2\_*.parquet} & \code{tab\_main.tex}, \code{tab\_event.tex} (Bảng~\ref{tab:main}, \ref{tab:event}) \\
+\addlinespace
+E3 & \code{experiments.run\_e3 --groups a b c} & \code{O/preds/E3\_*.parquet}, \code{O/e3\_curve.csv} & \code{tab\_transfer.tex}, \code{tab\_seasia.tex}, \code{fig\_e3\_curve.pdf} \\
+\addlinespace
+Chọn & \code{experiments.run\_e3} (chọn trên val) & \code{models/taus\_T1\_\{a|b|c\}.json} (ngưỡng $\tau_h$ chọn trên val) & Cấu hình T1 cho E4, S5 \\
+\addlinespace
+E4 & \code{experiments.run\_e4} (gồm SHAP) & \code{O/e4/*.csv}, \code{O/e4/shap\_t1\_h1.csv} & \code{tab\_ablation.tex}, \code{fig\_shap.pdf}, \code{fig\_vn\_map.pdf} \\
+\addlinespace
+S5 & \code{docker compose up}, \code{streaming.stream\_score}, \code{streaming.producer}, \code{streaming.bench}; \code{scripts/run\_s5.sh} & \code{O/sys/s5.csv}, sink Parquet & \code{tab\_stream.tex} (Bảng~\ref{tab:stream}) \\
+\addlinespace
+Cuối & \code{make\_report --final} & mọi file trên & Mọi ô \tbd{}; \code{fig\_leadtime.pdf}, \code{fig\_cost\_curve.pdf}; Tóm tắt; Kết luận \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Phân công và lịch 10 tuần}
+\label{app:gantt}
+
+Bốn vai trò: \textbf{Tấn} --- dữ liệu và Spark batch; \textbf{Thi} --- streaming và đo hiệu năng; \textbf{Thu} ---
+mô hình và chuyển giao; \textbf{Lâm} --- ghép không gian, phân tích và dashboard. Tuần 9--10 cả nhóm viết báo cáo,
+làm slide và quay demo.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.92cm,y=1cm]
+  \foreach \w in {1,...,10}{
+    \draw[black!15] (\w-1,0.3) -- (\w-1,-7.0);
+    \node[fnote, anchor=south] at (\w-0.5,0.3) {T\w};}
+  \draw[black!15] (10,0.3) -- (10,-7.0);
+  \newcommand{\gtask}[5]{% hàng, bắt đầu, kết thúc, màu, nhãn
+    \node[font=\scriptsize, anchor=east] at (-0.15,-#1*0.55) {#5};
+    \fill[#4!35, draw=#4] (#2,-#1*0.55-0.19) rectangle (#3,-#1*0.55+0.19);}
+  \gtask{0}{0}{1}{black}{Tấn: tải D1--D5, E0, go/no-go}
+  \gtask{1}{1}{3}{uitblue}{Tấn: S1 GHCN $\to$ Parquet, QC trạm}
+  \gtask{2}{3}{5}{uitblue}{Tấn: kho đặc trưng (S4)}
+  \gtask{3}{5}{8}{black}{Tấn: hỗ trợ ablation, \code{budget.md}}
+  \gtask{4}{0}{1}{badred}{Thi: Spark + Kafka (Docker)}
+  \gtask{5}{1}{3}{badred}{Thi: S2 benchmark CSV/Parquet}
+  \gtask{6}{3}{5}{badred}{Thi: S3 broadcast/shuffle, 1$\to$4 worker}
+  \gtask{7}{5}{8}{badred}{Thi: S5 Kafka phát lại, độ trễ}
+  \gtask{8}{0}{1}{okgreen}{Thu: đọc tài liệu, định nghĩa ngưỡng}
+  \gtask{9}{1}{3}{okgreen}{Thu: E1 baseline B0--B2}
+  \gtask{10}{3}{5}{okgreen}{Thu: E2 LightGBM M1}
+  \gtask{11}{5}{8}{okgreen}{Thu: E3 chuyển giao + đường cong}
+  \gtask{12}{0}{1}{warnorange}{Lâm: kiểm tra POWER, geoBoundaries}
+  \gtask{13}{1}{3}{warnorange}{Lâm: ghép tên, trạm $\to$ đơn vị (IDW)}
+  \gtask{14}{3}{6}{warnorange}{Lâm: phân tích lead time, SHAP (E4)}
+  \gtask{15}{6}{8}{warnorange}{Lâm: dashboard Streamlit}
+  \gtask{16}{8}{10}{black}{Cả nhóm: báo cáo, slide, demo}
+  \fill[warnorange] (5,-11*0.55) circle (3pt);
+  \node[fnote, anchor=west, text=warnorange] at (5.15,-11.75*0.55) {cổng chọn (chỉ val)};
+  \fill[badred] (1,-0.55*0) circle (2.5pt);
+  \node[fnote, anchor=west, text=badred] at (1.1,0.12) {go/no-go};
+\end{tikzpicture}
+\caption{Lịch \textbf{đề xuất} 10 tuần theo thành viên. Xám: dữ liệu và tổng hợp; xanh dương: Spark batch; đỏ: hệ
+thống và streaming; xanh lá: mô hình; cam: phân tích và hiển thị.}
+\label{fig:gantt}
+\end{figure}
+
+\subsection{Từ điển dữ liệu của kho đặc trưng}
+\label{app:dict}
+
+\begin{table}[H]
+\centering
+\caption{Từ điển dữ liệu: một dòng = (đơn vị, gốc dự báo $t$, tầm $h$).}
+\label{tab:dict}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} l L@{}}
+\toprule
+\textbf{Cột} & \textbf{Kiểu} & \textbf{Ý nghĩa} \\
+\midrule
+\code{unit\_id} & string & \code{ISO\_A0|full\_name} của OpenDengue \\
+\code{country} & string & Mã ISO3 (cột phân vùng) \\
+\code{origin} & date & Gốc dự báo $t$ (ngày đầu tháng) \\
+\code{horizon} & int & $h\in\{1,2,3\}$ (cột phân vùng) \\
+\code{target\_month} & date & $t+h$ \\
+\code{y} & int & Nhãn $e_{u,t+h}$ (Công thức~\ref{eq:exceed}); \code{null} nếu chưa đủ lịch sử \\
+\code{onset\_target} & int & $o_{u,t+h}$ (Công thức~\ref{eq:onset}) \\
+\code{z\_lag\{d..d+2\}} & double & $\log(1+c)$ trễ $d$, $d{+}1$, $d{+}2$ tháng \\
+\code{z\_lag12} & double & $\log(1+c)$ cùng tháng năm trước \\
+\code{z\_clim\_target} & double & Trung bình $z$ cùng tháng lịch của tháng đích, $K$ năm trước \\
+\code{thr\_target} & double & Ngưỡng $\theta$ của tháng đích (chỉ từ các năm trước) \\
+\code{exceed\_lag\{d\}} & int & Trạng thái vượt ngưỡng ở tháng $t-d$ \\
+\code{z\_minus\_thr\_lag\{d\}} & double & $z_{u,t-d} - \theta_{u,t-d}$ \\
+\code{tmean\_l\{0..3\}}, \code{tmax\_l*}, \code{tmin\_l*} & double & Nhiệt độ trung bình/tối đa/tối thiểu tháng (\textdegree C), trễ 0--3 \\
+\code{prcp\_sum\_l\{0..3\}} & double & Tổng lượng mưa tháng (mm), trễ 0--3 \\
+\code{rain\_days\_l\{0..3\}} & int & Số ngày mưa $\ge 1$\,mm \\
+\code{max\_dry\_spell\_l\{0..3\}} & int & Chuỗi ngày khô dài nhất trong tháng \\
+\code{rh\_mean\_l\{0..3\}} & double & Độ ẩm tương đối TB (\%), chỉ khi có POWER \\
+\code{\{var\}\_anom\_l\{0..3\}} & double & Dị thường so với trung bình cùng tháng lịch của đơn vị (train) \\
+\code{month\_sin}, \code{month\_cos} & double & Mã hóa tuần hoàn tháng của \code{target\_month} \\
+\code{abs\_lat}, \code{hemisphere} & double, int & Vĩ độ tuyệt đối của tâm đơn vị; bán cầu \\
+\code{n\_stations} & int & Số trạm GHCN dùng trong IDW \\
+\code{climate\_coverage} & double & Tỷ lệ ngày trong tháng có số liệu \\
+\code{climate\_source} & string & \code{ghcn} / \code{power} / \code{ghcn+power} \\
+\code{split} & string & \code{train} / \code{val} / \code{test} theo Bảng~\ref{tab:split} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Danh mục kiểm tra khả năng tái lập}
+\label{app:repro}
+
+\begin{itemize}[label=$\square$]
+  \item Phiên bản dữ liệu cố định: OpenDengue V1.3.1; danh sách năm GHCN và ngày tải ghi trong \code{outputs/budget.md}.
+  \item Phiên bản phần mềm cố định trong \code{requirements.txt} / \code{pyproject.toml} và ảnh Docker (Spark 3.5, Kafka KRaft).
+  \item Seed \{0, 1, 2\} cho mọi mô hình; tham số trong \code{configs/*.yaml}, không sửa trong mã.
+  \item Chia dữ liệu theo Bảng~\ref{tab:split}; test chỉ đọc bởi \code{make\_report.py --final}.
+  \item Kiểm thử đơn vị đạt (\code{pytest}), gồm kiểm thử rò rỉ, kiểm thử ngưỡng endemic channel và kiểm thử lead time trên dữ liệu giả lập có đáp án biết trước.
+  \item Số đo hệ thống ghi kèm cấu hình máy (CPU, RAM, ổ đĩa), phiên bản Spark và số partition.
+  \item Mọi bảng và hình trong báo cáo được sinh lại bằng một lệnh \code{make\_report.py --final}.
+\end{itemize}

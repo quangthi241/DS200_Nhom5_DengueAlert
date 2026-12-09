@@ -1,0 +1,98 @@
+% ============================================================================
+%  CHƯƠNG 1. GIỚI THIỆU
+% ============================================================================
+\section{Giới thiệu}
+\label{sec:intro}
+
+\subsection{Bối cảnh}
+
+Sốt xuất huyết (SXH) là bệnh do virus Dengue truyền qua muỗi \emph{Aedes aegypti} và \emph{Aedes albopictus}. Ước
+tính có khoảng 390 triệu ca nhiễm mỗi năm trên thế giới, trong đó khoảng 96 triệu ca có biểu hiện lâm
+sàng~\cite{bhatt2013global}. Gánh nặng bệnh tật tập trung ở vùng nhiệt đới, đặc biệt là châu Á~\cite{stanaway2016burden}.
+Vùng phân bố của hai loài muỗi truyền bệnh đã mở rộng mạnh cùng đô thị hóa, giao thương và biến đổi khí
+hậu~\cite{kraemer2015aedes,brady2020expansion}. Việt Nam là quốc gia lưu hành SXH, có các đợt dịch lớn theo mùa,
+chủ yếu ở miền Nam và đồng bằng sông Hồng.
+
+Khí hậu ảnh hưởng đến SXH qua vòng đời muỗi và virus. Nhiệt độ quyết định tốc độ phát triển của muỗi và thời gian
+ủ bệnh ngoại sinh của virus; khả năng lây truyền đạt cực đại quanh 26--29\,\textdegree C~\cite{mordecai2017temperature}.
+Mưa tạo nơi sinh sản, còn hạn hán làm người dân tích trữ nước. Các tác động này có \emph{độ trễ} vài tuần đến vài
+tháng và thường phi tuyến~\cite{lowe2018barbados,gasparrini2010dlnm}. Nhờ độ trễ đó, dữ liệu khí hậu hôm nay có
+thể dùng để dự báo nguy cơ dịch của vài tháng tới. Đây là cơ sở của các hệ thống cảnh báo sớm như
+EWARS~\cite{hussain2018ewars}, mô hình cho World Cup 2014 ở Brazil~\cite{lowe2014worldcup,lowe2011brazil} và
+hệ thống dự báo theo mùa D-MOSS cho Việt Nam~\cite{colongonzalez2021vietnam}.
+
+\subsection{Vấn đề}
+
+Một CDC tỉnh không cần biết chính xác tháng sau có 812 hay 845 ca. Câu hỏi họ cần trả lời là: \emph{số ca có sắp
+vượt ngưỡng dịch không, và biết trước được bao lâu?} Các nghiên cứu dự báo SXH hiện nay còn ba hạn chế khi nhìn
+từ góc độ đó:
+\begin{itemize}
+  \item \textbf{Đánh giá không theo quyết định.} Phần lớn công trình báo cáo RMSE hoặc MAE trên số ca. Các chỉ
+        số này thưởng cho việc đoán sát giá trị trung bình, nhưng không cho biết ngành y tế có được cảnh báo kịp
+        hay không. Cuộc thi dự báo SXH của chính phủ Hoa Kỳ cũng chỉ ra rằng chỉ số đánh giá phải gắn với quyết
+        định thực tế~\cite{johansson2019challenge}.
+  \item \textbf{Một quốc gia, thiếu dữ liệu.} Các công trình gần đây cho Việt Nam~\cite{nguyen2022deepvn,colongonzalez2021vietnam}
+        và Bangladesh~\cite{khondaker2026bangladesh} đều huấn luyện trên dữ liệu của một nước. Trong khi đó,
+        các nước thiếu dữ liệu là nơi cần cảnh báo nhất. Học chuyển giao giữa các vùng mới bắt đầu được khảo
+        sát~\cite{shukla2026treanet}.
+  \item \textbf{Không có pipeline dữ liệu lớn tái sử dụng được.} Bước tốn kém nhất là làm sạch hàng chục GB
+        quan trắc thời tiết, ghép với đơn vị hành chính rồi tính đặc trưng có trễ. Bước này thường làm thủ
+        công, không đo hiệu năng và không chia sẻ.
+\end{itemize}
+
+\subsection{Khoảng trống nghiên cứu}
+
+Bộ dữ liệu OpenDengue~\cite{clarke2024opendengue} lần đầu cung cấp số ca SXH chuẩn hóa của 128 quốc gia. Kết hợp
+với GHCN-Daily~\cite{menne2012ghcn}, ta có đủ nguyên liệu cho một hệ thống \emph{liên quốc gia}. Trong phạm vi
+nhóm đã khảo sát, chưa có công trình nào đồng thời: (i) đánh giá cảnh báo theo ngưỡng dịch và số tháng báo trước;
+(ii) đo lợi ích của việc huấn luyện trước trên các nước giàu dữ liệu đối với tỉnh của Việt Nam; và (iii) xây
+pipeline Spark/Kafka có đo hiệu năng cho bài toán này.
+
+\subsection{Mục tiêu và câu hỏi nghiên cứu}
+
+Đồ án xây dựng \textbf{DengueAlert}, một hệ thống dữ liệu lớn đi từ dữ liệu thô đến cảnh báo, gồm:
+\begin{enumerate}
+  \item Pipeline Spark batch chuyển khoảng 40\,GB CSV thời tiết sang Parquet, ghép trạm với đơn vị hành chính
+        và xây kho đặc trưng có trễ cho mọi đơn vị trong OpenDengue.
+  \item Mô hình dự báo xác suất \emph{vượt ngưỡng dịch} trước $h \in \{1,2,3\}$ tháng (xấp xỉ 4, 8, 12 tuần),
+        có và không có học chuyển giao.
+  \item Luồng streaming Kafka $\to$ Spark Structured Streaming phát cảnh báo, kèm dashboard.
+\end{enumerate}
+Đồ án trả lời ba câu hỏi:
+\begin{keybox}
+\textbf{RQ1.} Mô hình có đặc trưng khí hậu dự báo vượt ngưỡng dịch trước 1, 2, 3 tháng có tốt hơn các baseline
+mùa vụ (climatology, persistence) không?\\[3pt]
+\textbf{RQ2.} Huấn luyện trước trên các nước giàu dữ liệu (Mỹ Latinh, Thái Lan) có giúp các đơn vị thiếu dữ liệu
+(tỉnh Việt Nam 1994--2010, Campuchia, Lào, Philippines) không? Cần bao nhiêu năm dữ liệu địa phương thì lợi ích
+chuyển giao biến mất?\\[3pt]
+\textbf{RQ3.} Pipeline Spark mở rộng thế nào khi tăng từ 1 lên 4 worker? Parquet và partition pruning lợi bao
+nhiêu? Broadcast join so với shuffle join ra sao? Streaming đạt độ trễ và thông lượng bao nhiêu?
+\end{keybox}
+
+\subsection{Đóng góp}
+
+\begin{enumerate}
+  \item \textbf{Đánh giá theo quyết định:} thay RMSE bằng PR-AUC trên sự kiện vượt ngưỡng, tỷ lệ phát hiện khởi
+        phát, số tháng báo trước, số cảnh báo sai và đường cong chi phí theo ngân sách cảnh báo.
+  \item \textbf{Học chuyển giao liên quốc gia} cho SXH, kèm đường cong hiệu quả dữ liệu theo số năm dữ liệu địa
+        phương.
+  \item \textbf{Kho đặc trưng khí hậu Spark dùng lại được} cho mọi chuỗi dịch tễ, có số đo hiệu năng hệ thống
+        (speedup, Parquet, join, streaming).
+\end{enumerate}
+
+\subsection{Phạm vi và giới hạn}
+
+\begin{warnbox}
+\textbf{Giới hạn dữ liệu quan trọng.} OpenDengue chỉ có số liệu cấp tỉnh của Việt Nam theo tháng trong giai đoạn
+\textbf{1994--2010} (64 tỉnh, 12.273 dòng). Sau 2010 chỉ còn số liệu toàn quốc: theo tháng 2011--2025 và theo tuần
+2016--2024. Vì vậy:
+\begin{itemize}
+  \item mọi đánh giá theo tỉnh là \emph{hồi cứu}, không phải dự báo cho năm hiện tại;
+  \item phần demo gần hiện tại chỉ ở cấp toàn quốc.
+\end{itemize}
+Hệ thống là nguyên mẫu nghiên cứu, không thay thế hệ thống giám sát của Bộ Y tế.
+\end{warnbox}
+
+Đồ án chỉ dùng dữ liệu công khai, đã tổng hợp theo đơn vị hành chính, không có thông tin cá nhân. Báo cáo gồm:
+cơ sở lý thuyết (Mục~\ref{sec:background}), phương pháp (Mục~\ref{sec:method}), dữ liệu (Mục~\ref{sec:data}),
+thí nghiệm và kết quả (Mục~\ref{sec:results}), kết luận (Mục~\ref{sec:conclusion}).

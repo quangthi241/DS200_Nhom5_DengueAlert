@@ -1,0 +1,32 @@
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+
+Sốt xuất huyết (SXH) lưu hành ở Việt Nam và Đông Nam Á với các đợt dịch lớn theo mùa. Hằng tuần, Trung tâm Kiểm
+soát bệnh tật (CDC) các tỉnh phải quyết định phun hóa chất, diệt lăng quăng và chuẩn bị giường bệnh ở đâu. Điều
+họ cần là \emph{cảnh báo trước vài tuần khi số ca sắp vượt ngưỡng dịch}, không chỉ một con số dự báo. Phần lớn
+nghiên cứu dự báo SXH gần đây chỉ làm cho một quốc gia, dùng một mô hình, đánh giá bằng RMSE trên số ca và không
+công bố pipeline xử lý. Đồ án xây dựng \textbf{DengueAlert}, một hệ thống dữ liệu lớn cảnh báo sớm vượt ngưỡng
+dịch từ dữ liệu khí hậu.
+
+Hệ thống kết hợp 2.834.996 bản ghi số ca của 128 quốc gia (OpenDengue V1.3.1) với khoảng 40\,GB quan trắc thời
+tiết theo ngày (NOAA GHCN-Daily, 1993--2024), bổ sung NASA POWER cho độ ẩm. Pipeline gồm ba phần:
+(i) \textbf{Spark batch} chuyển CSV sang Parquet phân vùng, ghép trạm khí tượng với đơn vị hành chính bằng nội
+suy IDW và xây kho đặc trưng có trễ;
+(ii) \textbf{mô hình} dự báo xác suất vượt \emph{endemic channel} trước 1, 2 và 3 tháng: baseline mùa vụ,
+hồi quy logistic, LightGBM, và học chuyển giao huấn luyện trước trên Mỹ Latinh và Thái Lan rồi tinh chỉnh cho
+64 tỉnh Việt Nam;
+(iii) \textbf{Kafka + Spark Structured Streaming} phát lại luồng báo cáo giám sát có độ trễ để phát cảnh báo,
+hiển thị trên dashboard.
+
+Đánh giá theo quyết định: PR-AUC, tỷ lệ phát hiện khởi phát dịch, số tháng báo trước, số cảnh báo sai mỗi
+unit-năm và đường cong chi phí. Về hệ thống, đo speedup 1$\to$4 worker, lợi ích của Parquet và partition
+pruning, broadcast so với shuffle join, thông lượng và độ trễ streaming. Do OpenDengue không có số liệu cấp tỉnh
+của Việt Nam sau năm 2010, toàn bộ đánh giá theo tỉnh là \emph{hồi cứu} trên giai đoạn 1994--2010.
+
+\textbf{Kết quả.} \pending{Điền sau E1--E4 và S1--S5 từ \code{outputs/} qua \code{make\_report.py}.}
+
+\textbf{Kết luận.} \pending{Điền sau khi chạy \code{make\_report.py --final}: trả lời RQ1--RQ3.}
+
+\vspace{0.6em}
+\noindent\textbf{Từ khoá:} sốt xuất huyết, cảnh báo sớm, endemic channel, dữ liệu lớn, Apache Spark, Kafka,
+học chuyển giao, LightGBM, GHCN-Daily, OpenDengue.

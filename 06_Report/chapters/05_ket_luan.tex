@@ -1,0 +1,53 @@
+% ============================================================================
+%  CHƯƠNG 5. KẾT LUẬN, HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN
+% ============================================================================
+\clearpage
+\section{Kết luận, hạn chế và hướng phát triển}
+\label{sec:conclusion}
+
+\subsection{Kết luận}
+
+\pending{Điền sau \code{make\_report.py --final}: trả lời RQ1 (mô hình khí hậu có vượt baseline mùa vụ không, ở tầm
+nào, báo trước được bao nhiêu tháng), RQ2 (chuyển giao giúp bao nhiêu, nguồn nào, cần bao nhiêu năm dữ liệu địa
+phương) và RQ3 (speedup, lợi ích Parquet và broadcast join, giới hạn thông lượng streaming), theo cả hai hướng có
+thể xảy ra.}
+
+Dù kết quả theo hướng nào, đồ án đóng góp ba sản phẩm dùng lại được:
+\begin{enumerate}
+  \item Một pipeline Spark mã nguồn mở biến hàng chục GB quan trắc thời tiết thành kho đặc trưng khí hậu cho mọi
+        đơn vị hành chính trong OpenDengue.
+  \item Một giao thức đánh giá cảnh báo SXH theo quyết định: vượt ngưỡng, lead time, cảnh báo sai, chi phí.
+  \item Một bằng chứng định lượng về giá trị (hoặc giới hạn) của học chuyển giao liên quốc gia cho tỉnh Việt Nam.
+\end{enumerate}
+
+\subsection{Hạn chế}
+
+\begin{itemize}
+  \item \textbf{Đánh giá hồi cứu:} số liệu cấp tỉnh của Việt Nam trong OpenDengue dừng ở 2010; kết quả theo tỉnh
+        không chứng minh hiệu quả trên giai đoạn gần đây, khi khí hậu, đô thị hóa và hệ thống giám sát đã thay đổi.
+  \item \textbf{Chất lượng nhãn:} số ca báo cáo bị báo thiếu và báo muộn; định nghĩa ca bệnh khác nhau giữa các
+        nước và các năm. Ngưỡng endemic channel phụ thuộc vào chính lịch sử báo cáo đó.
+  \item \textbf{Khí hậu thô:} mạng trạm GHCN ở Việt Nam thưa (16--17 trạm có số liệu dài); POWER là dữ liệu lưới
+        độ phân giải thấp; khí hậu tại tâm tỉnh không đại diện cho toàn tỉnh.
+  \item \textbf{Thiếu biến phi khí hậu:} không có mật độ dân số động, di chuyển, type huyết thanh lưu hành, can
+        thiệp phòng chống dịch --- các yếu tố có thể quan trọng hơn khí hậu ở một số năm.
+  \item \textbf{Ít sự kiện:} số khởi phát ở tập test Việt Nam có thể nhỏ, nên khoảng tin cậy rộng
+        (phương án dự phòng: gộp tập test ĐNÁ, đặc tả mục 11).
+  \item \textbf{Khuếch đại cho đo tải:} thí nghiệm thông lượng S5 phát lại dữ liệu nhiều lần; số đo phản ánh khả
+        năng của hệ thống, không phải khối lượng báo cáo thật của một nước.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+
+\begin{itemize}
+  \item \textbf{Dữ liệu Việt Nam gần đây:} hợp tác với Viện Pasteur hoặc CDC tỉnh để có số liệu cấp tỉnh sau 2010,
+        đánh giá tiến cứu.
+  \item \textbf{Mô hình chuỗi và chuyển giao sâu:} hiện thực TREA-Net~\cite{shukla2026treanet} và GRU (M2) trên
+        cùng kho đặc trưng để so sánh với T1.
+  \item \textbf{Dự báo khí hậu theo mùa:} thay khí hậu quan trắc bằng dự báo khí hậu theo mùa để kéo dài lead time,
+        như mô hình cho World Cup 2014~\cite{lowe2014worldcup}.
+  \item \textbf{Mô hình trễ phi tuyến:} so sánh với DLNM~\cite{gasparrini2010dlnm} để kiểm tra dạng phụ thuộc khí
+        hậu mà LightGBM học được.
+  \item \textbf{Triển khai:} đóng gói pipeline thành dịch vụ chạy hằng tuần trên cụm Spark, kết nối với nguồn số ca
+        thời gian thực khi có.
+\end{itemize}

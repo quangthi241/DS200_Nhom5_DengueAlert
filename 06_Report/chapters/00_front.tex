@@ -1,0 +1,77 @@
+% ============================================================================
+%  PHẦN ĐẦU: Lời cảm ơn · Tóm tắt · Mục lục · Danh sách hình/bảng · Từ viết tắt
+% ============================================================================
+
+\section*{Lời cảm ơn}
+\addcontentsline{toc}{section}{Lời cảm ơn}
+
+Nhóm xin cảm ơn thầy Hà Minh Tân, giảng viên môn \emph{Phân tích dữ liệu lớn} (DS200), đã giảng dạy, định hướng
+đề tài và góp ý cho nhóm trong suốt quá trình thực hiện đồ án cuối kỳ này.
+
+Nhóm cũng cảm ơn dự án OpenDengue đã tổng hợp và công bố công khai số ca sốt xuất huyết của 128 quốc gia;
+Cơ quan Khí quyển và Đại dương Quốc gia Hoa Kỳ (NOAA) với bộ dữ liệu GHCN-Daily; dự án NASA POWER và
+geoBoundaries; cùng cộng đồng mã nguồn mở Apache Spark, Apache Kafka và LightGBM. Nhờ các nguồn này, một nhóm
+sinh viên có thể xây dựng một hệ thống cảnh báo sớm trên dữ liệu thật mà không cần đăng ký hay xin cấp quyền.
+
+\paragraph{Đóng góp của thành viên.} Bốn thành viên của Nhóm~5 đóng góp ngang nhau vào đồ án:
+\begin{itemize}
+  \item Trần Trọng Tấn (25210334): dữ liệu và Spark batch.
+  \item Lê Quang Thi (25210337): streaming và đo hiệu năng hệ thống.
+  \item Vỏ Cẩm Thu (25210342): mô hình và học chuyển giao.
+  \item Nguyễn Quang Lâm (25210289): phân tích, ghép không gian và dashboard.
+\end{itemize}
+Phân công chi tiết ở Phụ lục~\ref{app:gantt}.
+
+\vspace{1em}
+\hfill TP. Hồ Chí Minh, tháng 12 năm 2026
+
+\hfill Nhóm thực hiện
+
+\clearpage
+\input{chapters/00_tom_tat}
+
+\clearpage
+{\setstretch{1.1}
+\tableofcontents
+\clearpage
+\listoffigures
+\addcontentsline{toc}{section}{Danh sách hình vẽ}
+\vspace{1.5em}
+\listoftables
+\addcontentsline{toc}{section}{Danh sách bảng}
+}
+
+\vspace{1.5em}
+\section*{Danh mục từ viết tắt}
+\addcontentsline{toc}{section}{Danh mục từ viết tắt}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+\textbf{Viết tắt} & \textbf{Ý nghĩa} \\
+\midrule
+AUC       & Area Under the Curve --- diện tích dưới đường cong \\
+CDC       & Trung tâm Kiểm soát bệnh tật (cấp tỉnh) \\
+CI        & Confidence Interval --- khoảng tin cậy \\
+DLNM      & Distributed Lag Non-linear Model --- mô hình trễ phân phối phi tuyến \\
+ĐNÁ       & Đông Nam Á \\
+EWARS     & Early Warning and Response System --- hệ thống cảnh báo và đáp ứng sớm \\
+GBDT      & Gradient Boosted Decision Trees --- cây quyết định tăng cường độ dốc \\
+GHCN      & Global Historical Climatology Network (Daily) --- mạng khí hậu lịch sử toàn cầu (theo ngày) \\
+GRU       & Gated Recurrent Unit \\
+HDFS      & Hadoop Distributed File System --- hệ thống tệp phân tán Hadoop \\
+IDW       & Inverse Distance Weighting --- nội suy trọng số nghịch đảo khoảng cách \\
+KRaft     & Kafka Raft --- chế độ đồng thuận của Kafka không cần ZooKeeper \\
+MLlib     & Thư viện học máy của Apache Spark \\
+POWER     & Prediction Of Worldwide Energy Resources (NASA) \\
+PR-AUC    & Diện tích dưới đường cong Precision--Recall \\
+RDD       & Resilient Distributed Dataset \\
+ROC       & Receiver Operating Characteristic \\
+RQ        & Research Question --- câu hỏi nghiên cứu \\
+SHAP      & SHapley Additive exPlanations \\
+SXH       & Sốt xuất huyết (Dengue) \\
+WHO       & Tổ chức Y tế Thế giới \\
+\bottomrule
+\end{tabularx}
+\end{center}

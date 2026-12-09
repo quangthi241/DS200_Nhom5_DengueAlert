@@ -1,0 +1,212 @@
+% ============================================================================
+%  BÁO CÁO ĐỒ ÁN CUỐI KỲ — DS200 Phân tích dữ liệu lớn
+%  Đề tài: DengueAlert — Hệ thống dữ liệu lớn cảnh báo sớm vượt ngưỡng dịch sốt xuất huyết
+%          từ dữ liệu khí hậu, học chuyển giao liên quốc gia cho Việt Nam và Đông Nam Á
+%  Biên dịch:  latexmk -xelatex main.tex
+%  Trạng thái: giai đoạn đề cương — các ô [--] màu đỏ do make_report.py điền (E0–E4, S1–S5).
+%  Nguồn sự thật: ../04_Design/DESIGN_N3_DengueAlert.md
+% ============================================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------- Font & ngôn ngữ ----------
+\usepackage{fontspec}
+\setmainfont{lmroman12-regular.otf}[
+  BoldFont       = lmroman12-bold.otf,
+  ItalicFont     = lmroman12-italic.otf,
+  BoldItalicFont = lmroman10-bolditalic.otf,
+  SmallCapsFont  = lmromancaps10-regular.otf]
+\setsansfont{lmsans12-regular.otf}[BoldFont = lmsans10-bold.otf]
+\setmonofont{lmmono10-regular.otf}[Scale=0.95,BoldFont=lmmonolt10-bold.otf]
+\usepackage[vietnamese]{babel}
+
+% ---------- Trang ----------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=2.2cm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.12}
+\setlength{\parskip}{0.25em}
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlist{itemsep=0.15em,topsep=0.3em}
+
+% ---------- Toán, bảng, hình ----------
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,multirow,array,longtable}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=centering}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric,decorations.pathreplacing,patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=uitblue,urlcolor=uitblue,
+  pdftitle={DS200 - DengueAlert: Canh bao som vuot nguong dich sot xuat huyet tu du lieu khi hau},
+  pdfauthor={Nhom 5 - DS200.G11.CN2.TTNT}}
+
+% ---------- Màu & hộp nhấn mạnh ----------
+\definecolor{uitblue}{HTML}{2F5BB7}
+\definecolor{softgray}{HTML}{F4F5F7}
+\definecolor{warnorange}{HTML}{B85C00}
+\definecolor{okgreen}{HTML}{2E7D32}
+\definecolor{badred}{HTML}{B3261E}
+\newtcolorbox{keybox}[1][]{enhanced,breakable,colback=softgray,colframe=uitblue,
+  boxrule=0pt,leftrule=3pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{warnbox}[1][]{enhanced,breakable,colback=orange!6,colframe=warnorange,
+  boxrule=0pt,leftrule=3pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+% Kiểu dùng chung cho các hình TikZ
+\tikzset{
+  fb/.style={draw=uitblue, fill=softgray, rounded corners=2pt, align=center, font=\footnotesize,
+             inner sep=3pt, minimum height=0.9cm},
+  fgray/.style={fb, draw=black!50, fill=black!8},
+  fblue/.style={fb, fill=uitblue!12},
+  fgreen/.style={fb, draw=okgreen, fill=okgreen!10},
+  forange/.style={fb, draw=warnorange, fill=warnorange!10},
+  fred/.style={fb, draw=badred, fill=badred!7},
+  farr/.style={-{Stealth[length=2mm]}, thick, black!70},
+  fnote/.style={font=\scriptsize, text=black!65, align=center},
+  band/.style={fill=softgray!60, draw=black!12, rounded corners=3pt},
+  bandlbl/.style={align=left, font=\footnotesize, text width=2.35cm, anchor=west}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,
+  frame=single,rulecolor=\color{black!20},backgroundcolor=\color{softgray},
+  numbers=none,breaklines=true,showstringspaces=false,
+  keywordstyle=\color{uitblue}\bfseries,commentstyle=\color{black!55}\itshape,
+  stringstyle=\color{okgreen},xleftmargin=4pt,xrightmargin=4pt,aboveskip=6pt,belowskip=6pt}
+% listings chỉ chặn ký tự <256; dưới XeTeX, chữ tiếng Việt ngoài Latin-1 được in NGAY
+% trong khi listings còn giữ các chữ ASCII của cùng từ trong bộ đệm, nên bị đảo thứ tự
+% ("dựng" -> "ựdng"); literate KHÔNG sửa được (đã thử). Cách sửa: đưa chữ tiếng Việt
+% qua escapeinside để TeX in trực tiếp. \lstcmt tái tạo commentstyle ở trên cho phần
+% chú thích được thoát như vậy — sửa commentstyle thì sửa cả đây.
+\newcommand{\lstcmt}[1]{{\color{black!55}\itshape #1}}
+
+% ---------- Tiêu đề mục ----------
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{0pt}{1.2em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.5em}
+\titlespacing*{\subsubsection}{0pt}{0.9em}{0.3em}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ---------- Thuật ngữ trong algorithm2e ----------
+\SetKwInput{KwIn}{Đầu vào}
+\SetKwInput{KwOut}{Đầu ra}
+\SetAlgorithmName{Thuật toán}{thuật toán}{Danh sách thuật toán}
+\SetKwFor{ForEach}{với mỗi}{thực hiện}{hết}
+\SetKwIF{If}{ElseIf}{Else}{nếu}{thì}{ngược lại nếu}{ngược lại}{hết}
+\SetKw{Return}{trả về}
+\SetKw{Continue}{bỏ qua}
+
+% ---------- Tiện ích ----------
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\dq}{\string"}% dấu nháy kép thẳng trong TikZ (babel vietnamese làm nó thành ký tự active)
+\newcommand{\yes}{\textcolor{okgreen}{\ding{51}}}
+\newcommand{\no}{\textcolor{badred}{\ding{55}}}
+\newcommand{\unk}{\textcolor{black!55}{\ding{110}}}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+% ---------- Tên gọi tiếng Việt ----------
+\addto\captionsvietnamese{%
+  \renewcommand{\contentsname}{Mục lục}%
+  \renewcommand{\listfigurename}{Danh sách hình vẽ}%
+  \renewcommand{\listtablename}{Danh sách bảng}%
+  \renewcommand{\refname}{Tài liệu tham khảo}%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}}
+
+% ---------- Header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{black!60}DS200 --- Phân tích dữ liệu lớn}
+\fancyhead[R]{\small\color{black!60}DengueAlert: cảnh báo sớm sốt xuất huyết}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+
+% \input không mở rộng được trong bảng; dùng primitive để \bottomrule sau nó hợp lệ
+% Ô chờ kết quả; dòng [--] dự phòng khi make_report.py chưa sinh file bảng
+\newcommand{\tbd}{\textcolor{badred}{[--]}}
+\newcommand{\pending}[1]{\textcolor{badred}{[#1]}}
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+% \tabrows{tên}{dòng dự phòng}: nạp tables/<tên>.tex (chỉ thân bảng, xem đặc tả §8.1) nếu có
+\newcommand{\tabrows}[2]{\IfFileExists{tables/#1.tex}{\tabinput{tables/#1.tex}}{#2}}
+% Hình do code sinh; nếu chưa có thì vẽ khung xám giữ chỗ
+\newcommand{\figslot}[3][0.85\textwidth]{%
+  \IfFileExists{figures/#2}{\includegraphics[width=#1]{figures/#2}}{%
+    \fcolorbox{black!30}{softgray}{\parbox[c][4.2cm][c]{#1}{\centering\small\color{black!55}
+      \code{figures/\detokenize{#2}}\\[2pt] chưa có --- sinh bởi \code{make\_report.py}\\[2pt]\textcolor{badred}{#3}}}}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\small ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\par}
+{\small TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN\par}
+{\small KHOA KHOA HỌC VÀ KỸ THUẬT THÔNG TIN\par}
+\vspace{1.0cm}
+\includegraphics[width=4.2cm]{figures/uit_logo.png}\par
+\vspace{1.1cm}
+{\large\bfseries PHÂN TÍCH DỮ LIỆU LỚN\par}
+{\normalsize DS200.G11.CN2.TTNT\par}
+\vspace{0.7cm}
+\rule{\textwidth}{0.8pt}\par\vspace{0.45cm}
+{\Large\bfseries DENGUEALERT\par}
+\vspace{0.2cm}
+{\large\bfseries HỆ THỐNG DỮ LIỆU LỚN CẢNH BÁO SỚM\\[2pt]
+VƯỢT NGƯỠNG DỊCH SỐT XUẤT HUYẾT\\[2pt]
+TỪ DỮ LIỆU KHÍ HẬU\par}
+\vspace{0.2cm}
+{\normalsize\bfseries HỌC CHUYỂN GIAO LIÊN QUỐC GIA\\ CHO VIỆT NAM VÀ ĐÔNG NAM Á\par}
+\vspace{0.25cm}
+{\normalsize\itshape DengueAlert: A Big-Data Early-Warning System for Dengue\\
+Outbreak-Threshold Crossings from Climate Data,\\
+with Cross-Country Transfer to Vietnam and Southeast Asia\par}
+\vspace{0.3cm}
+\rule{\textwidth}{0.8pt}\par
+\vspace{0.5cm}
+{\normalsize BÁO CÁO ĐỒ ÁN CUỐI KỲ\par}
+\vspace{1.1cm}
+\begin{flushright}
+\begin{tabular}{r l}
+GVHD: & Hà Minh Tân \\[4pt]
+Nhóm 5: & Trần Trọng Tấn --- 25210334 \\
+        & Lê Quang Thi --- 25210337 \\
+        & Vỏ Cẩm Thu --- 25210342 \\
+        & Nguyễn Quang Lâm --- 25210289 \\
+\end{tabular}
+\end{flushright}
+\vfill
+{\small TP. Hồ Chí Minh, tháng 12 năm 2026\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\input{chapters/00_front}
+
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/01_gioi_thieu}
+\input{chapters/02_co_so_ly_thuyet}
+\input{chapters/03_phuong_phap}
+\input{chapters/04a_du_lieu}
+\input{chapters/04b_ket_qua}
+\input{chapters/05_ket_luan}
+\input{chapters/06_tham_khao}
+\input{chapters/07_phu_luc}
+
+\end{document}

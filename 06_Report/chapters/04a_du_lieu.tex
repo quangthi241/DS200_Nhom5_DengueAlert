@@ -1,0 +1,158 @@
+% ============================================================================
+%  CHƯƠNG 4a. DỮ LIỆU
+%  Số liệu độ phủ: đếm trực tiếp trên OpenDengue V1.3.1 ngày 2026-11-30 (đặc tả mục 3)
+% ============================================================================
+\clearpage
+\section{Dữ liệu}
+\label{sec:data}
+
+\subsection{Nguồn dữ liệu}
+
+Đồ án chỉ dùng dữ liệu công khai, tải trực tiếp, không cần tài khoản. Bảng~\ref{tab:sources} liệt kê năm nguồn,
+đã được kiểm tra ngày 30/11/2026.
+
+\begin{table}[H]
+\centering
+\caption{Các nguồn dữ liệu.}
+\label{tab:sources}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{3.3cm} L@{}}
+\toprule
+\textbf{Mã} & \textbf{Nguồn} & \textbf{Vai trò} & \textbf{Kích thước} & \textbf{Giấy phép} \\
+\midrule
+D1 & OpenDengue V1.3.1, Temporal extract~\cite{clarke2024opendengue} & Nhãn (số ca) & zip 55,2\,MB $\to$ CSV 504\,MB; 2.834.996 dòng; 128 nước & CC BY 4.0 \\
+D2 & NOAA GHCN-Daily \code{csv/by\_year/}~\cite{menne2012ghcn} & Khí hậu (dữ liệu lớn) & $\sim$1,3\,GB/năm; 1993--2024 $\approx$ 40\,GB & CC0 \\
+D3 & GHCN \code{ghcnd-stations.txt}, \code{ghcnd-inventory.txt} & Tọa độ trạm, độ phủ & 11\,MB; 35\,MB & CC0 \\
+D4 & NASA POWER daily point API~\cite{sparks2018nasapower} & Khí hậu bổ sung cho nước đích (có độ ẩm), từ 1981 & 1 request/đơn vị & Miễn phí, không cần khóa \\
+D5 & geoBoundaries gbOpen ADM1/ADM2 & Ranh giới $\to$ tâm đơn vị & VNM ADM1: 64 đơn vị & Public domain / CC BY \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{OpenDengue (D1).} OpenDengue~\cite{clarke2024opendengue} tổng hợp số ca SXH công bố công khai từ báo cáo
+của các bộ y tế, WHO và tài liệu khoa học, chuẩn hóa theo đơn vị hành chính (\code{adm\_0/1/2\_name}) và khoảng
+thời gian (\code{calendar\_start\_date}, \code{calendar\_end\_date}). Mỗi dòng có độ phân giải không gian
+\code{S\_res} (Admin0/1/2), độ phân giải thời gian \code{T\_res} (tuần/tháng/năm), số ca \code{dengue\_total} và
+định nghĩa ca bệnh chuẩn hóa \code{case\_definition\_standardised}. Bản \emph{Temporal extract} ưu tiên chuỗi có
+độ phân giải thời gian mịn nhất.
+
+\paragraph{GHCN-Daily (D2, D3).} GHCN-Daily~\cite{menne2012ghcn} gồm quan trắc ngày của hơn 100.000 trạm, có kiểm
+soát chất lượng (cờ \code{Q\_FLAG}). Đồ án dùng ba biến \code{TMAX}, \code{TMIN}, \code{PRCP} (đơn vị gốc: phần
+mười độ C và phần mười mm). Tệp \code{by\_year} được đọc trực tiếp từ bucket S3 công khai \code{noaa-ghcn-pds}.
+
+\paragraph{NASA POWER (D4).} POWER cung cấp khí tượng dạng lưới theo ngày từ năm 1981 qua API theo tọa độ, gồm
+nhiệt độ 2\,m (\code{T2M}, \code{T2M\_MAX}, \code{T2M\_MIN}), độ ẩm tương đối (\code{RH2M}) và mưa đã hiệu chỉnh
+(\code{PRECTOTCORR})~\cite{sparks2018nasapower}. Đồ án dùng POWER cho nước đích để bù cho mạng trạm GHCN thưa và để
+có biến độ ẩm.
+
+\subsection{Độ phủ dữ liệu}
+
+Bảng~\ref{tab:coverage} là độ phủ OpenDengue nhóm đã \textbf{đếm trực tiếp} trên bản V1.3.1, kèm vai trò của từng
+nước trong thí nghiệm.
+
+\begin{table}[H]
+\centering
+\caption{Độ phủ OpenDengue V1.3.1 (Temporal extract) theo nước dùng trong đồ án, đếm ngày 30/11/2026.}
+\label{tab:coverage}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l r c r l@{}}
+\toprule
+\textbf{Nước} & \textbf{Không gian $\times$ thời gian} & \textbf{Số dòng} & \textbf{Năm} & \textbf{Số đơn vị} & \textbf{Vai trò} \\
+\midrule
+\textbf{Việt Nam} & Admin1 $\times$ tháng & 12.273 & 1994--2010 & 64 & \textbf{Đích chính} \\
+Việt Nam & Toàn quốc $\times$ tuần & 285 & 2016--2024 & 1 & Demo streaming \\
+Campuchia & Admin1 $\times$ tháng & 3.680 & 1998--2010 & 24 & Đích phụ \\
+Lào & Admin1 $\times$ tháng & 2.731 & 1998--2010 & 18 & Đích phụ \\
+Philippines & Admin2 $\times$ tháng & 9.060 & 1994--2010 & 65 & Đích phụ \\
+Malaysia & Admin1 $\times$ tháng & 1.944 & 1993--2010 & 10 & Đích phụ \\
+\midrule
+Thái Lan & Admin1 $\times$ tháng & 27.024 & 1993--2022 & 78 & Nguồn (ĐNÁ) \\
+Brazil & Admin2 $\times$ tuần & 1.895.538 & 2013--2024 & 5.517 & Nguồn + test tải \\
+Brazil & Admin2 $\times$ tháng & 493.140 & 2001--2013 & 5.054 & Nguồn \\
+Colombia & Admin2 $\times$ tuần & 199.458 & 2006--2022 & 1.071 & Nguồn \\
+Mexico & Admin1 $\times$ tuần & 17.492 & 2002--2022 & 32 & Nguồn \\
+Peru & Admin2 $\times$ tuần & 30.991 & 2000--2023 & 115 & Nguồn \\
+Đài Loan & Admin2 $\times$ tuần & 7.673 & 1997--2024 & 287 & Nguồn (châu Á) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{warnbox}
+\textbf{Ba hệ quả của độ phủ.}
+\begin{enumerate}
+  \item Số liệu cấp tỉnh của Việt Nam \textbf{dừng ở năm 2010}, nên mọi đánh giá theo tỉnh là hồi cứu.
+  \item Phần lớn khối lượng nhãn đến từ Mỹ Latinh: Brazil chiếm khoảng 84\% số dòng. Đây là cơ sở cho thí
+        nghiệm chuyển giao.
+  \item Nhãn chỉ khoảng 1\,GB; khối lượng ``dữ liệu lớn'' chủ yếu nằm ở phía khí hậu ($\sim$40\,GB GHCN) và ở
+        phép ghép không gian--thời gian.
+\end{enumerate}
+\end{warnbox}
+
+\paragraph{Mạng trạm GHCN ở Việt Nam.} Theo \code{ghcnd-inventory.txt}, Việt Nam (tiền tố mã trạm \code{VM}) có 56
+trạm. Chỉ 16 trạm còn đo \code{TMAX} tới năm 2024 trở đi, và 17 trạm có số liệu \code{TMAX} phủ toàn giai đoạn
+2000--2010. Với 64 tỉnh, mạng trạm này thưa, nên đồ án bổ sung NASA POWER cho nước đích (Mục~\ref{sec:idw}).
+
+\subsection{Kiểm toán dữ liệu (E0)}
+
+Thí nghiệm E0 sinh Bảng~\ref{tab:e0} từ \code{outputs/e0/*.csv}, gồm số unit-tháng có nhãn sau khi áp quy tắc
+$\ge 3$ năm lịch sử, số khởi phát và độ phủ khí hậu trung bình.
+
+\begin{table}[H]
+\centering
+\caption[Kiểm toán dữ liệu E0]{Kiểm toán dữ liệu E0 (sinh bởi \code{make\_report.py} vào \code{tables/tab\_e0\_coverage.tex}).}
+\label{tab:e0}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l l l c r r r R@{}}
+\toprule
+\textbf{Nước} & \textbf{Vai trò} & \textbf{Độ phân giải} & \textbf{Năm} & \textbf{Số đơn vị} & \textbf{Unit-tháng có nhãn} & \textbf{Số onset} & \textbf{Độ phủ khí hậu} \\
+\midrule
+\tabrows{tab_e0_coverage}{\tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\figslot{fig_coverage.pdf}{Heatmap độ phủ dữ liệu theo nước $\times$ năm (E0)}
+\caption{Độ phủ dữ liệu OpenDengue theo nước và năm.}
+\label{fig:coverage}
+\end{figure}
+
+Các chỉ số kiểm toán khác báo trong \code{outputs/e0/}: tỷ lệ ghép tên đơn vị tự động (mục tiêu $\ge 56/64$ tỉnh
+Việt Nam), tỷ lệ unit-tháng có \code{climate\_coverage} $< 0{,}6$, và phân bố số ca theo đơn vị.
+\pending{Điền nhận xét sau E0.}
+
+\subsection{Chia dữ liệu}
+
+Dữ liệu được chia theo thời gian, cố định trước khi chạy thí nghiệm (Bảng~\ref{tab:split}). Nhãn bắt đầu từ năm
+có đủ 3 năm lịch sử (với Việt Nam là 1997).
+
+\begin{table}[H]
+\centering
+\caption{Chia dữ liệu theo thời gian.}
+\label{tab:split}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.6cm} L p{3.0cm} p{2.6cm}@{}}
+\toprule
+\textbf{Miền} & \textbf{Train} & \textbf{Val} (chọn ngưỡng, siêu tham số) & \textbf{Test} (mở 1 lần) \\
+\midrule
+Việt Nam (đích) & 1997--2004 & 2005--2006 & 2007--2010 \\
+Đích phụ (KHM, LAO, PHL, MYS) & $\le 2004$ & 2005--2006 & 2007--2010 \\
+Nguồn (pretrain) & mọi năm $\le 2006$ và từ 2011 trở đi & 2005--2006 & không dùng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{keybox}
+\textbf{Cổng chọn.} Ngưỡng $\tau_h$ và cấu hình mô hình chỉ được chọn trên val. Tập test chỉ được đọc một lần,
+bằng \code{make\_report.py --final}. Mọi số trong báo cáo được sinh tự động từ \code{outputs/}, không gõ tay.
+\end{keybox}
+
+\subsection{Lưu trữ và đạo đức dữ liệu}
+
+Dữ liệu thô và Parquet ($\sim$40\,GB) đặt ngoài Google Drive, trong thư mục do biến môi trường \code{DENGUE\_DATA}
+chỉ định (mặc định \code{\textasciitilde/dengue\_data}). Mọi dữ liệu đều đã tổng hợp theo đơn vị hành chính,
+không chứa thông tin cá nhân. Báo cáo trích dẫn OpenDengue theo giấy phép CC BY 4.0 và ghi nguồn NOAA, NASA
+POWER, geoBoundaries.

@@ -1,0 +1,8 @@
+# Spark 3.5 + thư viện Python cần cho applyInPandas / chấm điểm LightGBM trên worker
+FROM apache/spark:3.5.1-python3
+USER root
+RUN pip install --no-cache-dir "pandas>=2.1" "pyarrow>=14" "numpy>=1.26" "lightgbm>=4.3" "scikit-learn>=1.4" \
+        pyyaml rapidfuzz unidecode
+ENV PYTHONPATH=/work/src
+WORKDIR /work
+USER spark

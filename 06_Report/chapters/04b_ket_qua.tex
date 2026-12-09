@@ -1,0 +1,298 @@
+% ============================================================================
+%  CHƯƠNG 4b. THÍ NGHIỆM, ĐÁNH GIÁ VÀ KẾT QUẢ
+%  Bảng/hình: hợp đồng file ở 04_Design/DESIGN_N3_DengueAlert.md mục 8.1
+% ============================================================================
+\clearpage
+\section{Thí nghiệm, đánh giá và kết quả}
+\label{sec:results}
+
+\begin{warnbox}
+\textbf{Trạng thái.} Báo cáo đang ở giai đoạn đề cương. Thiết kế thí nghiệm và cách đánh giá đã chốt theo đặc tả
+\code{04\_Design/DESIGN\_N3\_DengueAlert.md}. Các ô \tbd{} và các khung hình xám sẽ được \code{make\_report.py}
+tự điền từ \code{outputs/} sau khi chạy E0--E4 và S1--S5.
+\end{warnbox}
+
+\subsection{Thiết kế thí nghiệm}
+
+Bảng~\ref{tab:experiments} liệt kê các thí nghiệm. E0--E4 trả lời RQ1--RQ2 (mô hình); S1--S5 trả lời RQ3 (hệ thống).
+Hình~\ref{fig:workflow} là thứ tự chạy. Lệnh cụ thể nằm trong \code{05\_Code/RUNBOOK.md}.
+
+\begin{table}[H]
+\centering
+\caption{Các thí nghiệm.}
+\label{tab:experiments}
+\small
+\begin{tabularx}{\textwidth}{@{}l L p{4.3cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{Nội dung} & \textbf{Đầu ra} \\
+\midrule
+E0 & Kiểm toán dữ liệu: độ phủ theo nước, đơn vị, năm; tỷ lệ thiếu; số onset; độ phủ trạm; tỷ lệ ghép tên & Bảng~\ref{tab:e0}, Hình~\ref{fig:coverage} \\
+E1 & Baseline B0, B1, B2 trên Việt Nam và đích phụ, $h=1..3$ & \code{preds/E1\_*.parquet} \\
+E2 & M1 (+M2 tùy chọn) trên đích, 3 seed & \code{preds/E2\_*.parquet} \\
+E3 & T0, T1, T2 $\times$ nguồn (a, b, c) + đường cong hiệu quả dữ liệu & \code{preds/E3\_*.parquet}, \code{e3\_curve.csv} \\
+E4 & Ablation: bỏ khí hậu; GHCN/POWER; $d\in\{0,1,2\}$; $k_\sigma$; SHAP & \code{e4/*.csv}, \code{figs/shap\_*.png} \\
+\midrule
+S1 & GHCN CSV $\to$ Parquet (phân vùng \code{year}/\code{country}): thời gian, dung lượng, 1/2/4 worker & \code{sys/s1.csv} \\
+S2 & Truy vấn 1 nước $\times$ 1 thập kỷ: CSV, Parquet, Parquet + pruning & \code{sys/s2.csv} \\
+S3 & Ghép trạm $\to$ đơn vị: broadcast vs shuffle; 1/2/4 worker & \code{sys/s3.csv} \\
+S4 & Xây kho đặc trưng: 1/2/4 worker, speedup, hiệu suất & \code{sys/s4.csv} \\
+S5 & Streaming: Kafka phát lại $\to$ Structured Streaming $\to$ điểm $\to$ sink; msg/s, p50/p95 & \code{sys/s5.csv} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, fb/.append style={font=\scriptsize, minimum height=0.85cm}]
+  \node[fgray, text width=1.6cm, minimum height=1.15cm] (dl) at (0.9,0) {\textbf{Tải dữ liệu}\\D1--D5};
+  \node[fb, text width=1.6cm, minimum height=1.15cm] (e0) at (3.2,0) {\textbf{E0}\\kiểm toán};
+  \node[fblue, text width=1.9cm] (s1) at (5.8,1.6) {\textbf{S1, S2}\\Parquet};
+  \node[fblue, text width=1.9cm] (s3) at (5.8,0.3) {\textbf{S3, S4}\\join, đặc trưng};
+  \node[fgreen, text width=1.9cm] (e1) at (8.5,1.6) {\textbf{E1} B0--B2};
+  \node[fgreen, text width=1.9cm] (e2) at (8.5,0.3) {\textbf{E2} M1};
+  \node[fgreen, text width=1.9cm] (e3) at (8.5,-1.0) {\textbf{E3} T0--T2};
+  \node[forange, text width=2.0cm, minimum height=1.15cm] (sel) at (11.2,0.3) {chọn $\tau_h$, cấu hình\\(chỉ val)};
+  \node[fblue, text width=1.9cm] (e4) at (13.9,1.0) {\textbf{E4}\\ablation, SHAP};
+  \node[fred, text width=1.9cm] (s5) at (13.9,-0.4) {\textbf{S5}\\streaming};
+  \node[fb, text width=4.6cm] (fin) at (11.2,-2.3) {\code{make\_report.py --final} $\rightarrow$\\\code{tables/*.tex}, \code{figures/*.pdf}};
+  \draw[farr] (dl) -- (e0);
+  \draw[farr] (e0.east) -- ++(0.3,0) |- (s1.west);
+  \draw[farr] (e0.east) -- ++(0.3,0) |- (s3.west);
+  \draw[farr] (s3) -- (e2);
+  \draw[farr] (s3.east) -- ++(0.3,0) |- (e1.west);
+  \draw[farr] (s3.east) -- ++(0.3,0) |- (e3.west);
+  \draw[farr] (e1.east) -- ++(0.3,0) |- (sel.west);
+  \draw[farr] (e2) -- (sel);
+  \draw[farr] (e3.east) -- ++(0.3,0) |- (sel.west);
+  \draw[farr] (sel.east) -- ++(0.3,0) |- (e4.west);
+  \draw[farr] (sel.east) -- ++(0.3,0) |- (s5.west);
+  \draw[farr] (s5.south) |- (fin.east);
+  \draw[farr] (e3.south) |- (fin.west);
+  \begin{scope}[on background layer]
+    \node[draw=warnorange, dashed, thick, rounded corners=4pt, fill=warnorange!4, inner sep=5pt,
+          fit=(sel), label={[font=\scriptsize\bfseries, text=warnorange]above:CỔNG}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Thứ tự chạy thí nghiệm. Cổng chọn (khung cam) chỉ dùng số trên val để chọn ngưỡng và cấu hình T1 cho E4
+và S5. Tập test chỉ được đọc ở lần chạy cuối của \code{make\_report.py}.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Chỉ số đánh giá}
+
+\begin{itemize}
+  \item \textbf{Theo tầm $h$:} PR-AUC (\textbf{chỉ số chính}), ROC-AUC, Brier score; F1, precision, recall tại
+        $\tau_h$ chọn trên val.
+  \item \textbf{Theo sự kiện:} tỷ lệ phát hiện khởi phát, lead time trung bình, cảnh báo sai mỗi unit-năm
+        (Mục~\ref{sec:eventmetrics}).
+  \item \textbf{Đường cong chi phí:} $C_{\text{miss}}\cdot\mathrm{FN} + C_{\text{alarm}}\cdot\mathrm{FP}$ với tỷ
+        lệ $C_{\text{miss}}/C_{\text{alarm}} \in \{1,2,5,10\}$.
+  \item \textbf{Thống kê:} trung bình $\pm$ độ lệch chuẩn qua 3 seed; CI 95\% bằng bootstrap khối theo
+        (đơn vị, năm), 1.000 lần; skill so với B0 là
+        $\mathrm{PR\text{-}AUC}_{\text{mô hình}} - \mathrm{PR\text{-}AUC}_{B0}$, kiểm định bằng paired bootstrap.
+  \item \textbf{Hệ thống:} speedup $S_n = T_1/T_n$ và hiệu suất $E_n = S_n/n$ với $n$ worker; dung lượng và thời
+        gian quét; thông lượng (msg/s) và độ trễ p50/p95 của streaming.
+\end{itemize}
+
+\subsection{RQ1: mô hình khí hậu so với baseline mùa vụ}
+
+\begin{table}[H]
+\centering
+\caption[Kết quả chính trên tập test Việt Nam]{Kết quả chính trên tập test Việt Nam 2007--2010 (\code{tables/tab\_main.tex}). PR-AUC kèm CI 95\%.}
+\label{tab:main}
+\small
+\begin{tabularx}{\textwidth}{@{}L ccc cc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{PR-AUC}} & & \\
+\cmidrule(lr){2-4}
+\textbf{Mô hình} & $h=1$ & $h=2$ & $h=3$ & \textbf{ROC-AUC} (TB) & \textbf{Brier} (TB) \\
+\midrule
+\tabrows{tab_main}{%
+B0 Climatology & \tbd & \tbd & \tbd & \tbd & \tbd \\
+B1 Persistence & \tbd & \tbd & \tbd & \tbd & \tbd \\
+B2 Logistic    & \tbd & \tbd & \tbd & \tbd & \tbd \\
+M1 LightGBM    & \tbd & \tbd & \tbd & \tbd & \tbd \\
+T1 Chuyển giao + tinh chỉnh & \tbd & \tbd & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption[Chỉ số theo sự kiện trên tập test Việt Nam]{Chỉ số theo sự kiện trên tập test Việt Nam (\code{tables/tab\_event.tex}).}
+\label{tab:event}
+\small
+\begin{tabularx}{\textwidth}{@{}L cccc@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Detection} & \textbf{Lead time TB} & \textbf{Cảnh báo sai} & \textbf{F1@$\tau$} \\
+ & \textbf{rate} & (tháng) & / unit-năm & ($h=1$) \\
+\midrule
+\tabrows{tab_event}{%
+B0 Climatology & \tbd & \tbd & \tbd & \tbd \\
+B1 Persistence & \tbd & \tbd & \tbd & \tbd \\
+M1 LightGBM    & \tbd & \tbd & \tbd & \tbd \\
+T1 Chuyển giao + tinh chỉnh & \tbd & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+  \figslot[0.95\textwidth]{fig_leadtime.pdf}{Phân bố lead time}
+  \caption{Phân bố lead time theo mô hình.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+  \figslot[0.95\textwidth]{fig_cost_curve.pdf}{Đường cong chi phí}
+  \caption{Chi phí theo tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}$.}
+\end{subfigure}
+\caption{Lead time và đường cong chi phí trên tập test Việt Nam.}
+\label{fig:lead-cost}
+\end{figure}
+
+\pending{Thảo luận RQ1 sau E1--E2: M1 có vượt B0, B1 không, ở tầm nào; skill giảm thế nào khi $h$ tăng; số tháng
+báo trước có đủ cho phun hóa chất (thường cần 2--4 tuần) không.}
+
+\subsection{RQ2: học chuyển giao liên quốc gia}
+
+\begin{table}[H]
+\centering
+\caption[Học chuyển giao trên tập test Việt Nam]{Học chuyển giao trên tập test Việt Nam (\code{tables/tab\_transfer.tex}). $\Delta$ tính so với M1 chỉ dùng dữ liệu đích.}
+\label{tab:transfer}
+\small
+\begin{tabularx}{\textwidth}{@{}l L ccc c@{}}
+\toprule
+& & \multicolumn{3}{c}{\textbf{PR-AUC}} & \\
+\cmidrule(lr){3-5}
+\textbf{Thiết lập} & \textbf{Nguồn} & $h=1$ & $h=2$ & $h=3$ & $\Delta$ vs M1 ($h=1$) \\
+\midrule
+\tabrows{tab_transfer}{%
+T0 zero-shot & (a) Mỹ Latinh & \tbd & \tbd & \tbd & \tbd \\
+T0 zero-shot & (b) Mỹ Latinh + châu Á & \tbd & \tbd & \tbd & \tbd \\
+T0 zero-shot & (c) châu Á & \tbd & \tbd & \tbd & \tbd \\
+T1 tinh chỉnh & (a) & \tbd & \tbd & \tbd & \tbd \\
+T1 tinh chỉnh & (b) & \tbd & \tbd & \tbd & \tbd \\
+T1 tinh chỉnh & (c) & \tbd & \tbd & \tbd & \tbd \\
+T2 gộp, $w$ tốt nhất & (b) & \tbd & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\figslot[0.7\textwidth]{fig_e3_curve.pdf}{Đường cong hiệu quả dữ liệu (E3)}
+\caption{Đường cong hiệu quả dữ liệu: PR-AUC ($h=1$) theo số năm dữ liệu đích $k\in\{1,2,3,5,8\}$, so sánh M1
+(chỉ dữ liệu đích) với T1 (chuyển giao + tinh chỉnh).}
+\label{fig:e3curve}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption[Kết quả trên các nước đích phụ]{Kết quả trên các nước đích phụ, tập test 2007--2010 (\code{tables/tab\_seasia.tex}). PR-AUC $h=1$.}
+\label{tab:seasia}
+\small
+\begin{tabular}{@{}l ccc r@{}}
+\toprule
+\textbf{Nước} & \textbf{B0} & \textbf{M1} & \textbf{T1} & \textbf{Số onset} \\
+\midrule
+\tabrows{tab_seasia}{%
+Campuchia   & \tbd & \tbd & \tbd & \tbd \\
+Lào         & \tbd & \tbd & \tbd & \tbd \\
+Philippines & \tbd & \tbd & \tbd & \tbd \\
+Malaysia    & \tbd & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\pending{Thảo luận RQ2 sau E3: nguồn nào giúp nhiều nhất; có negative transfer không; điểm giao của hai đường cong
+ở Hình~\ref{fig:e3curve} (bao nhiêu năm dữ liệu địa phương thì lợi ích chuyển giao biến mất).}
+
+\subsection{Ablation và giải thích mô hình}
+
+\begin{table}[H]
+\centering
+\caption[Ablation trên tập val Việt Nam]{Ablation trên tập val Việt Nam 2005--2006 (\code{tables/tab\_ablation.tex}), để không dùng test khi so sánh biến thể. $\Delta$ tính so với cấu hình đầy đủ. $^{*}$Biến thể nhãn ($k_\sigma$, phân vị 75) làm đổi tỷ lệ dương nên $\Delta$ là chênh lệch \emph{lift} = PR-AUC $-$ tỷ lệ dương.}
+\label{tab:ablation}
+\small
+\begin{tabular}{@{}l ccc c@{}}
+\toprule
+\textbf{Biến thể} & \textbf{PR-AUC} $h=1$ & $h=2$ & $h=3$ & $\Delta$ ($h=1$) \\
+\midrule
+\tabrows{tab_ablation}{%
+Đầy đủ (T1) & \tbd & \tbd & \tbd & --- \\
+Bỏ toàn bộ khí hậu & \tbd & \tbd & \tbd & \tbd \\
+Chỉ GHCN & \tbd & \tbd & \tbd & \tbd \\
+Chỉ POWER & \tbd & \tbd & \tbd & \tbd \\
+$d=0$ & \tbd & \tbd & \tbd & \tbd \\
+$d=2$ & \tbd & \tbd & \tbd & \tbd \\
+$k_\sigma=1{,}5$ & \tbd & \tbd & \tbd & \tbd \\
+$k_\sigma=2{,}5$ & \tbd & \tbd & \tbd & \tbd \\
+Ngưỡng phân vị 75 & \tbd & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+  \figslot[0.95\textwidth]{fig_shap.pdf}{SHAP top 15 đặc trưng}
+  \caption{SHAP: 15 đặc trưng quan trọng nhất của T1, $h=1$.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+  \figslot[0.95\textwidth]{fig_vn_map.pdf}{Bản đồ nguy cơ VN}
+  \caption{Xác suất vượt ngưỡng các tỉnh Việt Nam tại một tháng test.}
+\end{subfigure}
+\caption{Giải thích mô hình và bản đồ nguy cơ.}
+\label{fig:shap-map}
+\end{figure}
+
+\pending{Thảo luận sau E4: đặc trưng khí hậu nào (và ở độ trễ nào) đóng góp nhiều nhất; có khớp với cơ chế sinh học
+(nhiệt độ quanh 26--29\,\textdegree C, mưa trễ 1--2 tháng) không; độ nhạy của kết luận với $k_\sigma$ và $d$.}
+
+\subsection{RQ3: hiệu năng hệ thống}
+
+\begin{table}[H]
+\centering
+\caption[Hiệu năng Spark batch]{Hiệu năng Spark batch S1--S4 (\code{tables/tab\_sys.tex}).}
+\label{tab:sys}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l L c r r r@{}}
+\toprule
+\textbf{Thí nghiệm} & \textbf{Cấu hình} & \textbf{Worker} & \textbf{Thời gian (s)} & \textbf{Speedup} & \textbf{Hiệu suất} \\
+\midrule
+\tabrows{tab_sys}{%
+S1 CSV $\to$ Parquet & 1993--2024 & 1 / 2 / 4 & \tbd & \tbd & \tbd \\
+S2 truy vấn & CSV / Parquet / + pruning & 4 & \tbd & \tbd & \tbd \\
+S3 ghép trạm & broadcast / shuffle & 1 / 2 / 4 & \tbd & \tbd & \tbd \\
+S4 kho đặc trưng & toàn bộ đơn vị & 1 / 2 / 4 & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption[Hiệu năng streaming]{Hiệu năng streaming S5 (\code{tables/tab\_stream.tex}).}
+\label{tab:stream}
+\small
+\begin{tabular}{@{}r r r r r@{}}
+\toprule
+\textbf{Tốc độ mục tiêu} (msg/s) & \textbf{Đạt được} (msg/s) & \textbf{p50} (ms) & \textbf{p95} (ms) & \textbf{Lag tối đa} (s) \\
+\midrule
+\tabrows{tab_stream}{%
+\tbd & \tbd & \tbd & \tbd & \tbd \\
+\tbd & \tbd & \tbd & \tbd & \tbd \\
+\tbd & \tbd & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\figslot[0.7\textwidth]{fig_scaling.pdf}{Speedup S1/S3/S4}
+\caption{Speedup theo số worker của S1, S3, S4; đường chấm là speedup lý tưởng.}
+\label{fig:scaling}
+\end{figure}
+
+\pending{Thảo luận RQ3 sau S1--S5: dung lượng Parquet so với CSV; mức lợi của partition pruning; broadcast nhanh
+hơn shuffle bao nhiêu lần; speedup lệch khỏi lý tưởng ở bước nào và vì sao (I/O đĩa, shuffle, số partition); hệ
+thống chịu được tốc độ phát bao nhiêu trước khi lag tăng.}

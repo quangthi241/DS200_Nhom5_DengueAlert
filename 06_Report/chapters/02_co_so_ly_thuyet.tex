@@ -1,0 +1,120 @@
+% ============================================================================
+%  CHƯƠNG 2. CƠ SỞ LÝ THUYẾT VÀ CÁC NGHIÊN CỨU LIÊN QUAN
+% ============================================================================
+\clearpage
+\section{Cơ sở lý thuyết và các nghiên cứu liên quan}
+\label{sec:background}
+
+\subsection{Sốt xuất huyết, muỗi \emph{Aedes} và khí hậu}
+
+Virus Dengue có bốn type huyết thanh. Muỗi \emph{Aedes} cái hút máu người bệnh, virus nhân lên trong muỗi suốt
+\emph{thời gian ủ bệnh ngoại sinh} rồi lây sang người khác. Mô hình cơ học của Mordecai và cộng
+sự~\cite{mordecai2017temperature} cho thấy khả năng lây truyền của \emph{Ae.~aegypti} là hàm phi tuyến của nhiệt độ:
+gần bằng 0 dưới khoảng 18\,\textdegree C và trên khoảng 34\,\textdegree C, cực đại quanh 29\,\textdegree C. Mưa
+tạo vũng nước cho lăng quăng, nhưng mưa quá lớn có thể rửa trôi chúng; hạn hán lại khiến người dân trữ nước trong
+nhà. Ba cơ chế này tạo ra ảnh hưởng \emph{có độ trễ} 1--4 tháng.
+Mô hình trễ phân phối phi tuyến (DLNM)~\cite{gasparrini2010dlnm} được dùng rộng rãi để ước lượng các ảnh hưởng
+này, chẳng hạn ở Barbados~\cite{lowe2018barbados}. Trong đồ án, độ trễ được mã hóa trực tiếp thành đặc trưng
+(khí hậu trễ 0--3 tháng) để mô hình cây tự học dạng phi tuyến.
+
+\subsection{Ngưỡng dịch: endemic channel}
+
+Ngành y tế công cộng không định nghĩa ``dịch'' bằng một con số cố định mà so với mức thường gặp của chính địa
+phương đó vào cùng thời điểm trong năm. \emph{Endemic channel}~\cite{bortman1999canal} tính, cho mỗi tháng lịch,
+trung bình và độ lệch chuẩn số ca (thường sau biến đổi log) trong vài năm trước. Tháng nào vượt
+\emph{trung bình + $k$ độ lệch chuẩn} được coi là vượt ngưỡng dịch. Phương pháp này đơn giản, dễ giải thích cho
+cán bộ y tế và là ngưỡng mặc định trong EWARS~\cite{hussain2018ewars}. Đồ án dùng $K=5$ năm lịch sử và $k=2$, có
+phân tích độ nhạy (Mục~\ref{sec:labels}).
+
+\subsection{Đánh giá hệ thống cảnh báo sớm}
+
+Vượt ngưỡng là sự kiện \emph{hiếm} và mất cân bằng. Trên dữ liệu mất cân bằng, ROC-AUC có thể cao dù mô hình gần
+như không phát hiện được lớp dương. Đường cong Precision--Recall phản ánh đúng hơn hiệu quả trên lớp
+hiếm~\cite{saito2015prc}, nên PR-AUC là chỉ số chính của đồ án. Với một hệ thống cảnh báo, các câu hỏi vận hành
+gồm:
+\begin{itemize}
+  \item Bao nhiêu đợt dịch được báo trước (\emph{detection rate})?
+  \item Báo trước được bao lâu (\emph{lead time})?
+  \item Bao nhiêu lần báo động giả mỗi năm?
+  \item Với tỷ lệ chi phí giữa bỏ lỡ một đợt dịch và một lần báo động giả, ngưỡng quyết định nào có tổng chi phí
+        nhỏ nhất?
+\end{itemize}
+Hướng đánh giá này phù hợp với khuyến nghị của cuộc thi dự báo SXH~\cite{johansson2019challenge} và các đánh giá
+EWARS~\cite{hussain2018ewars}.
+
+\subsection{Nền tảng dữ liệu lớn}
+
+\paragraph{Lưu trữ phân tán và MapReduce.} GFS~\cite{ghemawat2003gfs} và HDFS~\cite{shvachko2010hdfs} chia tệp
+lớn thành các khối (mặc định 128\,MB), nhân bản trên nhiều máy và đưa tính toán đến gần dữ liệu. MapReduce~\cite{dean2008mapreduce}
+biểu diễn tính toán thành hai pha \emph{map} và \emph{reduce}, ở giữa là bước \emph{shuffle} theo khóa. Mô hình
+này bền vững nhưng ghi kết quả trung gian xuống đĩa sau mỗi pha.
+
+\paragraph{Apache Spark.} Spark~\cite{zaharia2016spark} giữ dữ liệu trung gian trong bộ nhớ dưới dạng RDD và
+DataFrame, tối ưu truy vấn bằng Catalyst, và thống nhất batch, SQL, MLlib và streaming trong một engine. Các
+phép biến đổi được tổ chức thành DAG các stage, phân ranh giới tại các điểm shuffle. Hàm cửa sổ (\code{Window})
+cho phép tính đặc trưng trễ (\code{lag}) và trung bình trượt theo từng đơn vị mà không cần tự viết vòng lặp.
+
+\paragraph{Lưu trữ cột: Parquet.} Parquet hiện thực ý tưởng lưu trữ cột lồng nhau của Dremel~\cite{melnik2010dremel}.
+So với CSV, Parquet đọc đúng các cột cần, nén theo cột và lưu thống kê min/max theo row group. Khi dữ liệu được
+\emph{phân vùng} theo thư mục (ví dụ \code{year=2005/country=VM}), một truy vấn có điều kiện trên cột phân vùng
+chỉ đọc đúng các thư mục liên quan (\emph{partition pruning}). Thí nghiệm S1--S2 đo lợi ích này.
+
+\paragraph{Broadcast join và shuffle join.} Khi ghép bảng lớn (quan trắc trạm theo ngày, hàng trăm triệu dòng) với
+bảng nhỏ (ánh xạ trạm $\to$ đơn vị, vài chục nghìn dòng), Spark có thể \emph{broadcast} bảng nhỏ tới mọi executor
+và tránh shuffle bảng lớn. Ngược lại, \emph{sort-merge (shuffle) join} phân vùng lại cả hai bảng theo khóa. Thí
+nghiệm S3 so sánh hai chiến lược.
+
+\paragraph{Kafka và Structured Streaming.} Kafka~\cite{wang2015kafka} là log phân tán, bền vững, chia theo
+topic và partition; producer ghi nối tiếp, consumer đọc theo offset nên có thể phát lại. Structured
+Streaming~\cite{armbrust2018structured} coi luồng là một bảng tăng dần và chạy cùng truy vấn DataFrame theo
+micro-batch, có checkpoint và watermark. DengueAlert dùng Kafka để \emph{phát lại} báo cáo giám sát theo đúng
+trình tự thời gian, có mô phỏng độ trễ báo cáo.
+
+\subsection{Mô hình học máy}
+
+\paragraph{Hồi quy logistic.} Mô hình tuyến tính trên log-odds, $P(y=1\mid\mathbf{x}) = \sigma(\mathbf{w}^\top\mathbf{x}+b)$,
+huấn luyện bằng cực tiểu log-loss có điều chuẩn L2. Đây là baseline có thể giải thích và chạy trực tiếp trên Spark
+MLlib.
+
+\paragraph{Cây quyết định tăng cường (GBDT).} GBDT cộng dồn các cây hồi quy, mỗi cây khớp gradient của hàm mất
+mát hiện tại. XGBoost~\cite{chen2016xgboost} và LightGBM~\cite{ke2017lightgbm} là hai hiện thực phổ biến.
+LightGBM dùng histogram và lấy mẫu theo gradient (GOSS) nên nhanh trên dữ liệu bảng lớn, và hỗ trợ tiếp tục huấn
+luyện từ một mô hình có sẵn (\code{init\_model}), rất tiện cho tinh chỉnh khi chuyển giao. Trên dữ liệu bảng cỡ
+vừa, mô hình cây vẫn thường tốt hơn học sâu~\cite{grinsztajn2022tree}. SHAP~\cite{lundberg2017shap} cho phép giải
+thích đóng góp của từng đặc trưng khí hậu vào mỗi cảnh báo.
+
+\paragraph{Học chuyển giao và dịch chuyển miền.} Học chuyển giao dùng tri thức từ miền nguồn giàu dữ liệu để cải
+thiện miền đích thiếu dữ liệu~\cite{pan2010survey,zhuang2021survey}. Có ba cách phổ biến:
+\begin{itemize}
+  \item \emph{zero-shot}: dùng nguyên mô hình nguồn;
+  \item \emph{tinh chỉnh}: huấn luyện tiếp trên dữ liệu đích;
+  \item \emph{gộp có trọng số}: huấn luyện chung, tăng trọng số mẫu đích.
+\end{itemize}
+Chuyển giao có thể \emph{gây hại} (negative transfer) khi hai miền khác nhau nhiều. Ở đây là khác về khí hậu, hệ
+thống giám sát và định nghĩa ca bệnh. Dùng đặc trưng \emph{tương đối} (log số ca so với khí hậu trung bình của
+chính đơn vị, dị thường khí hậu) giúp giảm khác biệt về quy mô giữa các nước.
+
+\subsection{Các nghiên cứu liên quan}
+
+\begin{table}[H]
+\centering
+\caption{Các nghiên cứu liên quan và khác biệt của đồ án.}
+\label{tab:related}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.6cm} L@{}}
+\toprule
+\textbf{Công trình} & \textbf{Phạm vi} & \textbf{Phương pháp} & \textbf{Khác biệt so với đồ án} \\
+\midrule
+Lowe và cs.~\cite{lowe2011brazil,lowe2014worldcup} & Brazil, vi vùng & Mô hình Bayes không--thời gian, dự báo khí hậu theo mùa & Một nước; không có pipeline dữ liệu lớn \\
+Colón-González và cs.~\cite{colongonzalez2021vietnam} & Việt Nam, cấp tỉnh & Superensemble xác suất (D-MOSS) & Một nước, dữ liệu cấp tỉnh không công khai \\
+Nguyen và cs.~\cite{nguyen2022deepvn} & Việt Nam & LSTM/CNN trên khí hậu & Đánh giá bằng sai số số ca, không theo ngưỡng \\
+Khondaker \& Kamrujjaman~\cite{khondaker2026bangladesh} & Bangladesh, theo vùng & Thiết kế bộ đặc trưng và cấu trúc trễ & Một nước, không chuyển giao, không công bố mã \\
+Shukla và cs.~\cite{shukla2026treanet} & Nhiều vùng & TREA-Net: mạng thích ứng dịch tễ có thể chuyển giao & Học sâu, không có pipeline phân tán; đồ án dùng như hướng mở rộng \\
+EWARS~\cite{hussain2018ewars} & Nhiều nước & Hồi quy + endemic channel & Công cụ vận hành, không học chuyển giao \\
+Johansson và cs.~\cite{johansson2019challenge} & Peru, Puerto Rico & Cuộc thi dự báo xác suất & Khung đánh giá; đồ án mở rộng sang vượt ngưỡng \\
+\midrule
+\textbf{DengueAlert (đồ án)} & 128 nước (OpenDengue), đích Việt Nam/ĐNÁ & LightGBM + chuyển giao, Spark + Kafka & Đánh giá theo quyết định, chuyển giao liên quốc gia, đo hiệu năng hệ thống \\
+\bottomrule
+\end{tabularx}
+\end{table}

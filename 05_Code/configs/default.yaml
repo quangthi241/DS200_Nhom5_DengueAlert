@@ -1,0 +1,100 @@
+# ============================================================================
+# DengueAlert – cấu hình mặc định. Mọi tham số lấy từ DESIGN_N3_DengueAlert.md.
+# ${DENGUE_DATA} được thay bằng biến môi trường (mặc định ~/dengue_data).
+# Muốn đổi tham số phương pháp: sửa spec trước (mục 12), rồi sửa file này.
+# ============================================================================
+paths:
+  data_dir: ${DENGUE_DATA}
+  raw: ${DENGUE_DATA}/raw
+  processed: ${DENGUE_DATA}/processed
+  outputs: ${DENGUE_DATA}/outputs
+  models: ${DENGUE_DATA}/models
+  report_dir: ../06_Report          # tương đối với thư mục 05_Code
+
+sources:
+  opendengue_url: https://raw.githubusercontent.com/OpenDengue/master-repo/main/data/releases/V1.3.1/Temporal_extract_V1_3_1.zip
+  opendengue_csv: Temporal_extract_V1_3_1.csv
+  ghcn_base_url: https://noaa-ghcn-pds.s3.amazonaws.com
+  ghcn_years: [1993, 2024]
+  power_url: https://power.larc.nasa.gov/api/temporal/daily/point
+  power_parameters: [T2M, T2M_MAX, T2M_MIN, RH2M, PRECTOTCORR]
+  power_start: "19930101"
+  power_end: "20241231"
+  geoboundaries_api: https://www.geoboundaries.org/api/current/gbOpen
+
+labels:               # spec §4.2
+  K: 5                # số năm lịch sử
+  k_sigma: 2.0
+  min_history: 3      # số năm tối thiểu để có ngưỡng
+  min_cases: 10
+
+forecast:             # spec §4.3
+  delay: 1            # độ trễ báo cáo (tháng)
+  horizons: [1, 2, 3]
+  climate_lags: [0, 1, 2, 3]
+
+units:                # spec §4.1
+  min_mean_cases: 5
+  min_months: 60
+  max_units_per_country: 1500
+
+climate:              # spec §4.5
+  knn_k: 3
+  radius_km: 150
+  rain_day_mm: 1.0
+  elements: [TMAX, TMIN, TAVG, PRCP]
+
+countries:
+  target_main: [VNM]
+  target_aux: [KHM, LAO, PHL, MYS]
+  source_groups:      # spec §6, E3
+    a: [BRA, COL, MEX, PER]
+    b: [BRA, COL, MEX, PER, THA, TWN]
+    c: [THA, TWN]
+
+splits:               # spec §5 (năm, bao gồm 2 đầu)
+  target:
+    train: [1997, 2004]
+    val: [2005, 2006]
+    test: [2007, 2010]
+  source:
+    val: [2005, 2006]  # còn lại (≤2004, 2007–2010, 2011+) dùng để train nguồn
+
+experiments:
+  seeds: [0, 1, 2]
+  k_years: [1, 2, 3, 5, 8]
+  pooled_weights: [1, 5, 10]
+  finetune_lr_factor: 0.5     # spec §12: T1 dùng learning rate = 1/2 learning rate gốc
+  finetune_rounds: 300        # tối đa; dừng sớm theo val của đích
+  k_sigma_sensitivity: [1.5, 2.0, 2.5]
+  delay_sensitivity: [0, 1, 2]
+
+lightgbm:
+  objective: binary
+  learning_rate: 0.05
+  num_leaves: 31
+  min_data_in_leaf: 20
+  feature_fraction: 0.8
+  bagging_fraction: 0.8
+  bagging_freq: 1
+  lambda_l2: 1.0
+  num_boost_round: 600
+  early_stopping_rounds: 50
+  verbose: -1
+  num_threads: 4      # tránh quá tải luồng trên laptop; Colab có thể tăng
+
+evaluation:
+  bootstrap_n: 1000
+  ci: 0.95
+  cost_ratios: [1, 2, 5, 10]
+
+kafka:
+  bootstrap_servers: localhost:9092
+  topic_reports: dengue.reports
+  topic_climate: climate.daily
+  topic_alerts: dengue.alerts
+
+spark:
+  master: local[4]
+  driver_memory: 6g
+  shuffle_partitions: 64
