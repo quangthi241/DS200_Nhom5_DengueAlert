@@ -1,8 +1,19 @@
-# Spark 3.5 + thư viện Python cần cho applyInPandas / chấm điểm LightGBM trên worker
+# Spark 3.5 + Python 3.11 + thư viện cần cho applyInPandas / chấm điểm LightGBM trên worker
+# (Image gốc apache/spark:3.5.1-python3 chỉ có Python 3.8 nên không cài được pandas>=2.1
+# và lệch phiên bản Python với venv 3.11 trên máy host.)
 FROM apache/spark:3.5.1-python3
 USER root
-RUN pip install --no-cache-dir "pandas>=2.1" "pyarrow>=14" "numpy>=1.26" "lightgbm>=4.3" "scikit-learn>=1.4" \
-        pyyaml rapidfuzz unidecode
-ENV PYTHONPATH=/work/src
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python \
+    VIRTUAL_ENV=/opt/venv \
+    PYSPARK_PYTHON=/opt/venv/bin/python \
+    PYSPARK_DRIVER_PYTHON=/opt/venv/bin/python \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH=/work/src
+RUN uv venv /opt/venv --python 3.11 && \
+    uv pip install --no-cache --python /opt/venv/bin/python \
+        "pandas>=2.1" "pyarrow>=14" "numpy>=1.26" "lightgbm>=4.3" "scikit-learn>=1.4" \
+        pyyaml rapidfuzz unidecode && \
+    chmod -R a+rX /opt/uv-python /opt/venv
 WORKDIR /work
 USER spark

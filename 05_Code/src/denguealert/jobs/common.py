@@ -40,7 +40,8 @@ def get_spark(cfg: dict, master: str | None, app: str):
          .config("spark.driver.memory", sc["driver_memory"])
          .config("spark.sql.shuffle.partitions", sc["shuffle_partitions"])
          .config("spark.sql.session.timeZone", "UTC")
-         .config("spark.sql.execution.arrow.pyspark.enabled", "true"))
+         .config("spark.sql.execution.arrow.pyspark.enabled", "true")
+         .config("spark.sql.sources.partitionOverwriteMode", "dynamic"))
     return b.getOrCreate()
 
 
