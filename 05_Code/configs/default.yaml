@@ -81,7 +81,7 @@ lightgbm:
   num_boost_round: 600
   early_stopping_rounds: 50
   verbose: -1
-  num_threads: 4      # tránh quá tải luồng trên laptop; Colab có thể tăng
+  num_threads: 8      # tăng từ 4 -> 8 trên máy 16 nhân để tăng tốc E3
 
 evaluation:
   bootstrap_n: 1000

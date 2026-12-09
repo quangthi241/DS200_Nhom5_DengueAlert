@@ -1,3 +1,45 @@
 iso,adm_level,opendengue_name,boundary_name,note
 XXX,ADM1,TEN TRONG OPENDENGUE,Tên trong geoBoundaries,DÒNG MẪU (iso XXX không dùng) - thêm dòng thật cho đơn vị nằm trong outputs/e0/unmatched_units.csv
 VNM,ADM1,HA TAY,Hà Nội,Hà Tây sáp nhập vào Hà Nội năm 2008; geoBoundaries hiện tại không còn Hà Tây -> dùng tâm Hà Nội (cách < 50 km; chấp nhận được với bán kính trạm 150 km)
+KHM,ADM1,MONDUL KIRI,Mondulkiri,Khác cách viết khoảng trắng
+KHM,ADM1,RATANAK KIRI,Ratanakiri Province,Khác cách viết khoảng trắng + hậu tố Province
+LAO,ADM1,LOUANGPHABANG,Luang Prabang,Khác phiên âm La-tinh
+LAO,ADM1,OUDOMXAI,Oudomxay,Khác ký tự cuối i/y
+LAO,ADM1,PHONGSALI,Phongsaly,Khác ký tự cuối i/y
+LAO,ADM1,VIENTIANE CAPITAL [PREFECTURE],Vientiane Capital,Chú thích [PREFECTURE] trong OpenDengue
+MYS,ADM1,PULAU PINANG,Penang,Tên tiếng Malay vs tiếng Anh
+PHL,ADM1,AUTONOMOUS REGION IN MUSLIM MINDANAO (ARMM),ARMM,Viết đầy đủ vs viết tắt
+PHL,ADM1,CAGAYAN VALLEY (REGION II),Cagayan Valley,Bỏ phần (REGION II)
+PHL,ADM1,CARAGA (REGION XIII),Caraga,Bỏ phần (REGION XIII)
+PHL,ADM1,CENTRAL LUZON (REGION III),Central Luzon,Bỏ phần (REGION III)
+PHL,ADM1,CENTRAL VISAYAS (REGION VII),Central Visayas,Bỏ phần (REGION VII)
+PHL,ADM1,CORDILLERA ADMINISTRATIVE REGION (CAR),CAR,Viết đầy đủ vs viết tắt
+PHL,ADM1,DAVAO (REGION XI),Davao Region,Davao vs Davao Region
+PHL,ADM1,EASTERN VISAYAS (REGION VIII),Eastern Visayas,Bỏ phần (REGION VIII)
+PHL,ADM1,NATIONAL CAPITAL REGION (NCR),NCR,Viết đầy đủ vs viết tắt
+PHL,ADM1,NORTHERN MINDANAO (REGION X),Northern Mindanao,Bỏ phần (REGION X)
+PHL,ADM1,SOCCSKSARGEN (REGION XII),Soccsksargen,Bỏ phần (REGION XII)
+PHL,ADM1,WESTERN VISAYAS (REGION VI),Western Visayas,Bỏ phần (REGION VI)
+PHL,ADM1,ZAMBOANGA PENINSULA (REGION IX),Zamboanga Peninsula,Bỏ phần (REGION IX)
+THA,ADM1,BUNGKAN,Bueng Kan Province,Khác phiên âm (Bungkan -> Bueng Kan)
+THA,ADM1,CHONBURI,Chon Buri Province,Khác cách viết khoảng trắng
+THA,ADM1,NONG BUA LAMPHU,Nong Bua Lam Phu Province,Khác cách viết khoảng trắng
+THA,ADM1,PHACHINBURI,Prachin Buri Province,Biến thể phiên âm của Prachin Buri trong OpenDengue
+THA,ADM1,PRACHUAP KHILIKHAN,Prachuap Khiri Khan Province,Khác phiên âm l/r và khoảng trắng
+THA,ADM1,SI SAKET,Si Sa Ket Province,Khác cách viết khoảng trắng
+THA,ADM1,SINGBURI,Sing Buri Province,Khác cách viết khoảng trắng
+THA,ADM1,SUPHANBURI,Suphan Buri Province,Khác cách viết khoảng trắng
+THA,ADM1,TRAD,Trat Province,Khác phiên âm d/t
+MEX,ADM1,COAHUILA,Coahuila de Zaragoza,Tên rút gọn vs tên đầy đủ
+MEX,ADM1,MICHOACAN,Michoacan de Ocampo,Tên rút gọn vs tên đầy đủ
+MEX,ADM1,QUERETARO,Queretaro de Arteaga,Tên rút gọn vs tên đầy đủ
+MEX,ADM1,VERACRUZ,Veracruz de Ignacio de la Llave,Tên rút gọn vs tên đầy đủ
+BRA,ADM2,ALTA FLORESTA D OESTE,Alta Floresta D'Oeste,Mất dấu nháy đơn khi chuẩn hóa
+BRA,ADM2,ESPIGAO D OESTE,Espigão D'Oeste,Mất dấu nháy đơn khi chuẩn hóa
+BRA,ADM2,ESTRELA D OESTE,Estrela d'Oeste,Mất dấu nháy đơn khi chuẩn hóa
+BRA,ADM2,MACHADINHO D OESTE,Machadinho D'Oeste,Mất dấu nháy đơn khi chuẩn hóa
+BRA,ADM2,MIRASSOL D OESTE,Mirassol d'Oeste,Mất dấu nháy đơn khi chuẩn hóa
+BRA,ADM2,NOVA BRASILANDIA D OESTE,Nova Brasilândia D'Oeste,Mất dấu nháy đơn khi chuẩn hóa
+BRA,ADM2,SAO JORGE D OESTE,São Jorge d'Oeste,Mất dấu nháy đơn khi chuẩn hóa
+COL,ADM2,CARTAGENA,Cartagena De Indias,Tên rút gọn vs tên đầy đủ
+COL,ADM2,MARIQUITA,San Sebastián De Mariquita,Tên rút gọn vs tên đầy đủ
