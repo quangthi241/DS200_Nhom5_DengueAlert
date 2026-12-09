@@ -50,12 +50,26 @@ def log_sys(cfg: dict, file: str, experiment: str, config: str, workers: int, se
     out = path(cfg, "outputs", "sys", f"{file}.csv", mkdir=True)
     row = {"experiment": experiment, "config": config, "workers": workers, "seconds": round(seconds, 3),
            "timestamp": datetime.now().isoformat(timespec="seconds"), **extra}
-    new = not out.exists()
-    with open(out, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(row))
-        if new:
+    if not out.exists():
+        with open(out, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(row))
             w.writeheader()
-        w.writerow(row)
+            w.writerow(row)
+    else:
+        with open(out, "r", newline="") as f:
+            r = csv.DictReader(f)
+            fields = list(r.fieldnames or [])
+            prev = list(r) if any(k not in fields for k in row) else None
+        if prev is not None:
+            fields = list(dict.fromkeys([*fields, *row.keys()]))
+            with open(out, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=fields)
+                w.writeheader()
+                w.writerows(prev)
+                w.writerow(row)
+        else:
+            with open(out, "a", newline="") as f:
+                csv.DictWriter(f, fieldnames=fields).writerow(row)
     print(f"[sys] {experiment} {config} workers={workers}: {seconds:.1f}s -> {out.name}")
 
 

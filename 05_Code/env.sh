@@ -9,5 +9,6 @@ export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
 export PATH="$JAVA_HOME/bin:$PATH"
 export DENGUE_DATA="$HOME/dengue_data"
 export PYTHONPATH="$_DENGUE_CODE_DIR/src"
+export TZ="UTC"
 
 unset _DENGUE_CODE_DIR

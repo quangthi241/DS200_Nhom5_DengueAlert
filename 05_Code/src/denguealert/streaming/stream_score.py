@@ -17,7 +17,16 @@ from ..config import load_config, path
 from ..features import climate_climatology
 from .state_logic import features_for, load_state, merge, ready_origins
 
-KAFKA_PKG = "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1"
+def _kafka_pkg() -> str:
+    try:
+        import pyspark
+        ver = pyspark.__version__
+    except Exception:
+        ver = "3.5.1"
+    return f"org.apache.spark:spark-sql-kafka-0-10_2.12:{ver}"
+
+
+KAFKA_PKG = _kafka_pkg()
 _MODELS: dict = {}
 
 
@@ -32,6 +41,23 @@ def _models(mdir: str, source: str, horizons):
         for h in horizons:
             _MODELS[h] = lgb.Booster(model_file=str(p / f"T1_{source}_h{h}.txt"))
     return _MODELS
+
+
+def _ensure_topics(bootstrap: str, topics: list[str], num_partitions: int = 8) -> None:
+    from kafka.admin import KafkaAdminClient, NewTopic
+    from kafka.errors import TopicAlreadyExistsError
+    adm = KafkaAdminClient(bootstrap_servers=bootstrap)
+    try:
+        existing = set(adm.list_topics())
+        missing = [NewTopic(t, num_partitions=num_partitions, replication_factor=1)
+                   for t in topics if t not in existing]
+        if missing:
+            try:
+                adm.create_topics(missing)
+            except TopicAlreadyExistsError:
+                pass
+    finally:
+        adm.close()
 
 
 def main():
@@ -52,6 +78,8 @@ def main():
              .config("spark.sql.shuffle.partitions", 8).getOrCreate())
     kc, fc, lp = cfg["kafka"], cfg["forecast"], cfg["labels"]
     sfx = f".{a.topic_suffix}" if a.topic_suffix else ""
+    _ensure_topics(kc["bootstrap_servers"],
+                   [f"{kc['topic_reports']}{sfx}", f"{kc['topic_climate']}{sfx}", kc["topic_alerts"]])
     labels_cfg = {k: lp[k] for k in ("K", "k_sigma", "min_history", "min_cases")}
     mdir, source, tag = str(path(cfg, "models")), a.source, a.run_tag
     cp = path(cfg, "processed", "unit_climate_monthly.parquet")
@@ -130,7 +158,10 @@ def main():
                     fh.write(json.dumps(q.lastProgress) + "\n")
     except KeyboardInterrupt:
         q.stop()
+    err = q.exception()
     spark.stop()
+    if err:
+        raise err
 
 
 if __name__ == "__main__":
