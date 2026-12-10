@@ -6,11 +6,12 @@
 \section{Thí nghiệm, đánh giá và kết quả}
 \label{sec:results}
 
-\begin{warnbox}
-\textbf{Trạng thái.} Báo cáo đang ở giai đoạn đề cương. Thiết kế thí nghiệm và cách đánh giá đã chốt theo đặc tả
-\code{04\_Design/DESIGN\_N3\_DengueAlert.md}. Các ô \tbd{} và các khung hình xám sẽ được \code{make\_report.py}
-tự điền từ \code{outputs/} sau khi chạy E0--E4 và S1--S5.
-\end{warnbox}
+\begin{keybox}
+\textbf{Cổng đánh giá.} Mọi bảng và hình trong chương này được \code{make\_report.py --final} tự động sinh từ
+\code{outputs/} trên \textbf{\tabinput{tables/split_note.tex}} (riêng bảng ablation E4 và SHAP giữ trên tập validation
+theo đặc tả mục~12). Toàn bộ ngưỡng quyết định $\tau_h$ và cấu hình mô hình được chốt cố định trên tập validation
+2005--2006 trước khi mở cổng test đúng một lần.
+\end{keybox}
 
 \subsection{Thiết kế thí nghiệm}
 
@@ -150,8 +151,23 @@ T1 Chuyển giao + tinh chỉnh & \tbd & \tbd & \tbd & \tbd \\}
 \label{fig:lead-cost}
 \end{figure}
 
-\pending{Thảo luận RQ1 sau E1--E2: M1 có vượt B0, B1 không, ở tầm nào; skill giảm thế nào khi $h$ tăng; số tháng
-báo trước có đủ cho phun hóa chất (thường cần 2--4 tuần) không.}
+Trên tập test Việt Nam 2007--2010 (tỷ lệ vượt ngưỡng nền $9{,}1\%$, 117 onset), \textbf{M1 LightGBM} vượt rõ rệt
+tất cả các baseline ở cả ba tầm dự báo (Bảng~\ref{tab:main}): PR-AUC đạt $0{,}529$ [CI 95\%: $0{,}42$--$0{,}62$] ở
+$h=1$ (gấp $5{,}2\times$ B0 Climatology $0{,}102$ và $2{,}3\times$ B1 Persistence $0{,}234$), giảm dần theo tầm dự
+báo xuống $0{,}390$ ở $h=2$ và $0{,}330$ ở $h=3$, với ROC-AUC trung bình $0{,}840$ và Brier $0{,}067$ (so với B2
+Logistic đạt $0{,}436/0{,}309/0{,}244$). Khi bổ sung học chuyển giao, \textbf{T1 tinh chỉnh (nguồn c)} và \textbf{T2
+gộp $w=1$ (nguồn a)} tiếp tục nâng PR-AUC $h=1$ lên $0{,}559$ và $0{,}597$ (Brier giảm còn $0{,}062$).
+
+Ở đánh giá theo sự kiện (Bảng~\ref{tab:event} và Hình~\ref{fig:lead-cost}), B0 Climatology đạt tỷ lệ phát hiện $1{,}000$
+chỉ do bật cảnh báo quá rộng, kéo theo $10{,}91$ cảnh báo sai mỗi unit-năm ($\text{F1}@\tau = 0{,}166$) và chi phí
+vọt lên $10{,}87$/unit-năm khi $C_{\text{miss}}/C_{\text{alarm}}=10$. B1 Persistence bỏ lỡ $70{,}1\%$ onset (lead time
+TB $0{,}64$ tháng). Ngược lại, M1 giữ cảnh báo sai ở mức thấp ($0{,}59$/unit-năm, $\text{F1}@\tau = 0{,}499$), còn
+\textbf{T1 (nguồn c)} đạt tỷ lệ phát hiện $0{,}487$ với lead time trung bình $1{,}13$ tháng ($\sim 4{,}9$ tuần;
+$26{,}5\%$ onset được báo trước đủ 3 tháng và $11{,}1\%$ trước 2 tháng) cùng tỷ lệ cảnh báo sai $0{,}56$/unit-năm.
+Trên đường cong chi phí (Hình~\ref{fig:lead-cost}b), T2 ($3{,}82$), T0 ($4{,}05$), T1 ($4{,}41$) và M1 ($4{,}92$) đều
+giảm $55$--$65\%$ chi phí so với B0 ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$. Mức báo trước $0{,}88$--$1{,}13$
+tháng là đủ biên độ cho CDC lập kế hoạch phun hóa chất cục bộ ($2$--$4$ tuần) đối với các đợt dịch được phát hiện,
+dù vẫn còn khoảng một nửa số onset chưa được báo sớm ở ngưỡng tối ưu F1 trên val.
 
 \subsection{RQ2: học chuyển giao liên quốc gia}
 
@@ -204,8 +220,23 @@ Malaysia    & \tbd & \tbd & \tbd & \tbd \\}
 \end{tabular}
 \end{table}
 
-\pending{Thảo luận RQ2 sau E3: nguồn nào giúp nhiều nhất; có negative transfer không; điểm giao của hai đường cong
-ở Hình~\ref{fig:e3curve} (bao nhiêu năm dữ liệu địa phương thì lợi ích chuyển giao biến mất).}
+Bảng~\ref{tab:transfer} cho thấy rõ sự khác biệt giữa các phương thức chuyển giao. Ở thiết lập \textbf{T0 zero-shot},
+nguồn Mỹ Latinh~(a) bị \emph{negative transfer} mạnh ($\Delta = -0{,}092$ so với M1 ở $h=1$) do khác biệt mùa dịch
+và độ phủ GHCN của Brazil chỉ đạt 10\%; nguồn châu Á~(c) hầu như không mất hiệu năng ($\Delta = -0{,}001$, PR-AUC
+$0{,}528$) ngay cả khi chưa dùng dữ liệu Việt Nam. Khi tinh chỉnh (\textbf{T1}) hoặc gộp mẫu (\textbf{T2}, $w=1$ là
+tốt nhất trên val), cả ba nguồn a/b/c đều xóa bỏ hoàn toàn negative transfer và vượt M1 ở mọi tầm $h$: tại $h=1$,
+T1 tăng $+0{,}064$ (nguồn~a, PR-AUC $0{,}593$), $+0{,}055$ (nguồn~b, $0{,}584$) và $+0{,}030$ (nguồn~c, $0{,}559$);
+T2 đạt cao nhất ở nguồn~a ($0{,}597$, $+0{,}068$) và nguồn~b ($0{,}596$, $+0{,}067$, dẫn đầu ở $h=2$: $0{,}463$ và
+$h=3$: $0{,}395$). Lưu ý rằng nguồn~c được chốt trên val làm đại diện T1 (Bảng~\ref{tab:main}) và cho streaming S5,
+nên khi sang test nguồn~a và~b nhỉnh hơn ở $h=1$ nhưng khoảng tin cậy 95\% vẫn chồng lấn đáng kể.
+
+Trên đường cong hiệu quả dữ liệu (Hình~\ref{fig:e3curve}, chạy trên nguồn~b theo RUNBOOK), T1 vượt M1 tại
+\textbf{mọi mốc} $k \in \{1,2,3,5,8\}$ năm dữ liệu địa phương: mức chênh lớn nhất xuất hiện khi dữ liệu đích khan hiếm
+($k=1$: $0{,}537$ vs $0{,}424$; $k=2$: $0{,}546$ vs $0{,}403$; $k=5$: $0{,}557$ vs $0{,}397$), và ngay tại $k=8$ năm
+hai đường vẫn chưa giao nhau ($0{,}584$ vs $0{,}537$, còn lợi $+0{,}048$). Trên bốn nước đích phụ Đông Nam Á
+(Bảng~\ref{tab:seasia}), T1 cải thiện mạnh mẽ PR-AUC $h=1$ so với M1: Campuchia ($0{,}242 \to 0{,}499$), Lào
+($0{,}468 \to 0{,}530$), Philippines ($0{,}611 \to 0{,}633$) và Malaysia ($0{,}278 \to 0{,}555$), khẳng định giá trị rõ
+rệt của học chuyển giao cho các hệ thống giám sát ít đơn vị hoặc chuỗi ngắn.
 
 \subsection{Ablation và giải thích mô hình}
 
@@ -246,8 +277,24 @@ Ngưỡng phân vị 75 & \tbd & \tbd & \tbd & \tbd \\}
 \label{fig:shap-map}
 \end{figure}
 
-\pending{Thảo luận sau E4: đặc trưng khí hậu nào (và ở độ trễ nào) đóng góp nhiều nhất; có khớp với cơ chế sinh học
-(nhiệt độ quanh 26--29\,\textdegree C, mưa trễ 1--2 tháng) không; độ nhạy của kết luận với $k_\sigma$ và $d$.}
+Trên tập val Việt Nam 2005--2006 (chỉ gồm 35 onset), Bảng~\ref{tab:ablation} cho thấy độ trễ báo cáo $d$ là yếu tố
+nhạy nhất: nếu biết ca ngay cuối tháng ($d=0$), PR-AUC $h=1$ tăng mạnh $+0{,}085$ ($0{,}312 \to 0{,}396$); ngược lại
+nếu chậm 2 tháng ($d=2$), PR-AUC sụt sâu $-0{,}133$ (còn $0{,}179$). Với các biến thể khí hậu trên lát cắt val ngắn 2
+năm, cấu hình bỏ khí hậu đạt $0{,}319$ ($+0{,}008$ ở $h=1$) nhưng suy giảm ở $h=2$ ($0{,}172 \to 0{,}158$), phản ánh
+việc ở tầm ngắn 1 tháng các đặc trưng tự hồi quy dịch tễ chi phối áp đảo, còn tín hiệu khí hậu dễ gây phương sai nhẹ
+khi số onset ít. Khi thay đổi ngưỡng dịch $k_\sigma \in \{1{,}5; 2{,}0; 2{,}5\}$, chênh lệch \emph{lift}$^{*}$ rất ổn
+định ($-0{,}012$ đến $+0{,}003$), trong khi ngưỡng phân vị 75 làm tăng mạnh tỷ lệ dương nền nên PR-AUC đạt $0{,}740$
+($\Delta^{*} = +0{,}250$).
+
+Phân tích SHAP của T1 (nguồn~b, $h=1$) trên Hình~\ref{fig:shap-map}a cho thấy các đặc trưng đóng góp lớn nhất gồm
+ngưỡng mùa vụ và lịch sử ca gần nhất (\code{thr\_target} $1{,}593$, \code{z\_lag1} $1{,}180$, \code{z\_clim\_target}
+$0{,}443$, \code{z\_minus\_thr\_lag1} $0{,}317$, \code{z\_lag12} $0{,}129$), kết hợp trực tiếp với nhóm khí hậu và
+lịch mùa (\code{tmean\_lag0} $0{,}411$, \code{target\_month\_sin} $0{,}385$, \code{tmin\_lag0} $0{,}131$,
+\code{max\_dry\_spell\_lag2} $0{,}102$, \code{tmin\_anom\_lag0} $0{,}100$). Cơ chế này phù hợp dịch tễ học SXH: nhiệt
+độ ấm và dị thường nhiệt độ tối thiểu thúc đẩy vòng đời muỗi \emph{Aedes}, còn chuỗi ngày khô kéo dài trước 2 tháng
+liên quan đến thói quen tích trữ nước sinh hoạt tạo ổ bọ gậy. Hình~\ref{fig:shap-map}b minh họa bản đồ nguy cơ của
+\textbf{T1 (nguồn c)} tại tháng 09/2010 (tháng có nhiều tỉnh vượt ngưỡng nhất trong tập test: 17/63 tỉnh có số liệu,
+khoanh viền đen), tập trung xác suất cảnh báo cao ở Nam Bộ và duyên hải miền Trung.
 
 \subsection{RQ3: hiệu năng hệ thống}
 
@@ -293,6 +340,26 @@ S4 kho đặc trưng & toàn bộ đơn vị & 1 / 2 / 4 & \tbd & \tbd & \tbd \\
 \label{fig:scaling}
 \end{figure}
 
-\pending{Thảo luận RQ3 sau S1--S5: dung lượng Parquet so với CSV; mức lợi của partition pruning; broadcast nhanh
-hơn shuffle bao nhiêu lần; speedup lệch khỏi lý tưởng ở bước nào và vì sao (I/O đĩa, shuffle, số partition); hệ
-thống chịu được tốc độ phát bao nhiêu trước khi lag tăng.}
+Kết quả hệ thống trên Bảng~\ref{tab:sys}, Bảng~\ref{tab:stream} và Hình~\ref{fig:scaling} trả lời rõ RQ3:
+\begin{itemize}
+  \item \textbf{Lưu trữ và truy vấn (S1, S2):} Nén 10 năm GHCN toàn cầu 2001--2010 ($13{,}67$\,GB CSV) sang Parquet phân
+        vùng \code{(year, country)} giảm dung lượng xuống còn $0{,}683$\,GB (gấp $\sim 20{,}0\times$). Ở 4 worker,
+        thời gian quét dữ liệu Việt Nam giảm từ $79{,}0$\,s (CSV) xuống $12{,}3$\,s (Parquet, nhanh hơn $6{,}4\times$)
+        và còn \textbf{4,3\,s} khi bật \emph{partition pruning} (nhanh hơn \textbf{18,4$\times$} so với CSV).
+  \item \textbf{Mở rộng 1$\to$4 worker (S1, S3, S4):} Các tác vụ nặng tính toán/I/O đạt mức tăng tốc tốt: S1 đạt
+        speedup $3{,}11\times$ ($773{,}3\text{\,s} \to 248{,}9\text{\,s}$, hiệu suất $0{,}78$), S4 xây kho đặc trưng
+        $1.030.578$ dòng đạt speedup $2{,}61\times$ ($123{,}8\text{\,s} \to 47{,}4\text{\,s}$, hiệu suất $0{,}65$), và
+        tổng hợp khí hậu S3 (\code{climate join broadcast}) đạt $2{,}21\times$ ($119{,}1\text{\,s} \to 53{,}9\text{\,s}$).
+        Riêng phép join danh mục trạm--tỉnh (\code{join broadcast} vs \code{join shuffle}) có bảng trạm/tâm đơn vị
+        nhỏ ($16.959$ cặp) nên thời gian cố định quanh $6{,}7$--$7{,}4$\,s do chi phí khởi tạo tác vụ và broadcast/shuffle
+        lấn át. Speedup dưới mức lý tưởng $4{,}00\times$ ở S1/S3/S4 chủ yếu do nghẽn I/O đĩa NVMe đơn máy, shuffle theo
+        \code{unit\_id} và chi phí tuần tự hóa Arrow giữa JVM và worker Python trong \code{applyInPandas}.
+  \item \textbf{Streaming Kafka (S5, mô hình T1 nguồn c):} Ở tốc độ $200$\,msg/s, Spark theo kịp hoàn toàn
+        ($208{,}1$\,msg/s, $\text{p50}=3{,}6$\,s, $\text{p95}=6{,}0$\,s, lag tối đa $7{,}8$\,s, đủ $9.216$ cảnh báo).
+        Khi tăng tải lên $1.000$ và $5.000$\,msg/s (khuếch đại $\times 5$, $76.800$ thông điệp), thông lượng xử lý
+        tăng theo kích thước micro-batch lên $495{,}5$ và chạm trần \textbf{1.188,6\,msg/s} (đủ $46.080$ cảnh báo),
+        còn độ trễ p50/p95 tăng lên $6{,}9/11{,}4$\,s và $23{,}0/39{,}6$\,s (lag tối đa $48{,}1$\,s). Điểm nghẽn nằm ở
+        chu kỳ trigger $2$\,s, việc tính lại lịch sử và chấm LightGBM từng dòng trong \code{applyInPandasWithState} cùng
+        ghi song song Parquet và Kafka; tuy vậy mức $>1.180$\,msg/s hoàn toàn dư cho bài toán giám sát dịch cấp
+        tháng/tuần thực tế.
+\end{itemize}

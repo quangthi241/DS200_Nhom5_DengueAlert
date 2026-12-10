@@ -7,10 +7,28 @@
 
 \subsection{Kết luận}
 
-\pending{Điền sau \code{make\_report.py --final}: trả lời RQ1 (mô hình khí hậu có vượt baseline mùa vụ không, ở tầm
-nào, báo trước được bao nhiêu tháng), RQ2 (chuyển giao giúp bao nhiêu, nguồn nào, cần bao nhiêu năm dữ liệu địa
-phương) và RQ3 (speedup, lợi ích Parquet và broadcast join, giới hạn thông lượng streaming), theo cả hai hướng có
-thể xảy ra.}
+Kết quả trên tập kiểm tra 2007--2010 cho phép trả lời trực tiếp cả ba câu hỏi nghiên cứu:
+\begin{itemize}
+  \item \textbf{RQ1 (Mô hình khí hậu vs baseline mùa vụ):} M1 LightGBM vượt rõ rệt các baseline trên cả 3 tầm dự báo
+        (PR-AUC $0{,}529 / 0{,}390 / 0{,}330$ so với B0 $0{,}102$ và B1 $0{,}234 / 0{,}166 / 0{,}138$; ROC-AUC trung bình
+        $0{,}840$). Kết hợp chuyển giao giúp đạt tỷ lệ phát hiện $48{,}7$--$53{,}8\%$ onset với lead time trung bình
+        $0{,}88$--$1{,}13$ tháng và giảm tới $65\%$ chi phí quyết định ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$,
+        đủ thời gian cho can thiệp phun hóa chất ($2$--$4$ tuần).
+  \item \textbf{RQ2 (Học chuyển giao liên quốc gia):} Huấn luyện trước trên miền nguồn giúp cải thiện rõ rệt các nước
+        đích thiếu dữ liệu khi tinh chỉnh (T1) hoặc gộp có trọng số (T2): PR-AUC $h=1$ của Việt Nam tăng từ $0{,}529$
+        lên $0{,}559$--$0{,}597$ (so với T0 zero-shot bị negative transfer ở nguồn Mỹ Latinh, $\Delta = -0{,}092$), và
+        lợi ích của T1 vẫn duy trì trên toàn bộ $k \in \{1,2,3,5,8\}$ năm dữ liệu đích (ở $k=8$ vẫn hơn $+0{,}048$),
+        đồng thời tăng mạnh hiệu năng ở cả 4 nước Đông Nam Á (Campuchia $+0{,}257$, Malaysia $+0{,}277$).
+  \item \textbf{RQ3 (Hiệu năng hệ thống dữ liệu lớn):} Định dạng Parquet nén GHCN $20\times$ ($13{,}67 \to 0{,}683$\,GB)
+        và kết hợp partition pruning tăng tốc truy vấn $18{,}4\times$; các tác vụ Spark batch đạt speedup $2{,}21$--$3{,}11\times$
+        khi mở rộng $1 \to 4$ worker; pipeline streaming Kafka + Structured Streaming theo kịp $200$\,msg/s với độ trễ
+        $\text{p50}=3{,}6$\,s và đạt thông lượng đỉnh $1.188{,}6$\,msg/s.
+\end{itemize}
+\emph{Ghi chú minh bạch về phạm vi thực thi (\code{outputs/budget.md}):} Theo phương án dự phòng ở đặc tả mục~11,
+nhóm bỏ mô hình tùy chọn M2 (GRU PyTorch) để tập trung kiểm chứng trọn vẹn chuỗi Spark--LightGBM--Kafka; việc nén
+GHCN 1993--2024 thực hiện theo 4 đợt (bật \code{partitionOverwriteMode=dynamic}) để phù hợp giới hạn ổ đĩa cục bộ;
+và ở phép đo streaming S5 mức $5.000$\,msg/s đã kéo dài thời gian chờ rút batch cho tới khi toàn bộ $46.080$ cảnh báo
+được ghi đủ.
 
 Dù kết quả theo hướng nào, đồ án đóng góp ba sản phẩm dùng lại được:
 \begin{enumerate}

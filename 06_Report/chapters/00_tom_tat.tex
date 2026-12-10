@@ -23,9 +23,20 @@ unit-năm và đường cong chi phí. Về hệ thống, đo speedup 1$\to$4 wo
 pruning, broadcast so với shuffle join, thông lượng và độ trễ streaming. Do OpenDengue không có số liệu cấp tỉnh
 của Việt Nam sau năm 2010, toàn bộ đánh giá theo tỉnh là \emph{hồi cứu} trên giai đoạn 1994--2010.
 
-\textbf{Kết quả.} \pending{Điền sau E1--E4 và S1--S5 từ \code{outputs/} qua \code{make\_report.py}.}
+\textbf{Kết quả.} Trên tập test Việt Nam 2007--2010 (117 khởi phát dịch), mô hình LightGBM (\textbf{M1}) đạt PR-AUC
+$0{,}529$ ($h=1$), $0{,}390$ ($h=2$) và $0{,}330$ ($h=3$), vượt xa baseline mùa vụ B0 ($0{,}102$) và persistence B1
+($0{,}234$). Học chuyển giao tiếp tục nâng PR-AUC $h=1$ lên $0{,}559$ với \textbf{T1 tinh chỉnh} (nguồn châu Á, lead
+time trung bình $1{,}13$ tháng, $0{,}56$ cảnh báo sai/unit-năm) và $0{,}597$ với \textbf{T2 gộp} (nguồn Mỹ Latinh, giảm
+$65\%$ chi phí so với B0 ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$), đồng thời cải thiện mạnh 4 nước đích phụ Đông
+Nam Á (Campuchia $0{,}242 \to 0{,}499$, Malaysia $0{,}278 \to 0{,}555$). Về hệ thống, Parquet nén dữ liệu khí hậu
+$20\times$ ($13{,}67 \to 0{,}683$\,GB), kết hợp partition pruning tăng tốc truy vấn $18{,}4\times$ ($79{,}0 \to 4{,}3$\,s),
+pipeline mở rộng $2{,}61$--$3{,}11\times$ trên 4 worker và streaming đạt trần $1.188{,}6$\,msg/s ($\text{p50} = 3{,}6$\,s
+ở tải $200$\,msg/s).
 
-\textbf{Kết luận.} \pending{Điền sau khi chạy \code{make\_report.py --final}: trả lời RQ1--RQ3.}
+\textbf{Kết luận.} Mô hình khí hậu học máy (RQ1) vượt rõ baseline mùa vụ ở cả 3 tầm dự báo; học chuyển giao liên
+quốc gia (RQ2) mang lại lợi ích bền vững trên mọi kích thước dữ liệu đích $k \le 8$ năm và đặc biệt hiệu quả ở các
+nước ít dữ liệu; kiến trúc Spark + Kafka (RQ3) xử lý được bài toán khí hậu hàng chục GB và đáp ứng tốt luồng cảnh báo
+thời gian thực trên hạ tầng cụm nhỏ.
 
 \vspace{0.6em}
 \noindent\textbf{Từ khoá:} sốt xuất huyết, cảnh báo sớm, endemic channel, dữ liệu lớn, Apache Spark, Kafka,
