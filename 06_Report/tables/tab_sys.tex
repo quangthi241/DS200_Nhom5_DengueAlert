@@ -1,9 +1,24 @@
-S1 & batch1 1993-2000 & 4 & 101,6 & 1,00 & 1,00 \\
-S1 & batch2 2011-2017 & 4 & 77,0 & 1,00 & 1,00 \\
-S1 & batch3 2018-2024 & 4 & 76,6 & 1,00 & 1,00 \\
-S1 & batch4 2001-2010 & 4 & 119,7 & 1,00 & 1,00 \\
-S1 & csv->parquet 1 năm & 4 & 19,7 & 1,00 & 1,00 \\
-S3 & climate join broadcast & 4 & 23,8 & 1,00 & 1,00 \\
-S3 & join broadcast & 4 & 7,2 & 1,00 & 1,00 \\
-S4 & build\_features delay=1 & 4 & 68,3 & 1,00 & 1,00 \\
-S4 & dengue\_normalize & 4 & 40,6 & 1,00 & 1,00 \\
+S1 & csv->parquet 2001-2010 & 1 & 773,3 & 1,00 & 1,00 \\
+S1 & csv->parquet 2001-2010 & 2 & 426,2 & 1,81 & 0,91 \\
+S1 & csv->parquet 2001-2010 & 4 & 248,9 & 3,11 & 0,78 \\
+S2 & csv VNM 2001-2010 & 1 & 303,6 & 1,00 & 1,00 \\
+S2 & csv VNM 2001-2010 & 2 & 131,8 & 2,30 & 1,15 \\
+S2 & csv VNM 2001-2010 & 4 & 79,0 & 3,84 & 0,96 \\
+S2 & parquet VNM 2001-2010 & 1 & 36,9 & 1,00 & 1,00 \\
+S2 & parquet VNM 2001-2010 & 2 & 20,2 & 1,83 & 0,91 \\
+S2 & parquet VNM 2001-2010 & 4 & 12,3 & 3,00 & 0,75 \\
+S2 & parquet+pruning VNM 2001-2010 & 1 & 12,7 & 1,00 & 1,00 \\
+S2 & parquet+pruning VNM 2001-2010 & 2 & 7,3 & 1,75 & 0,88 \\
+S2 & parquet+pruning VNM 2001-2010 & 4 & 4,3 & 2,95 & 0,74 \\
+S3 & climate join broadcast & 1 & 119,1 & 1,00 & 1,00 \\
+S3 & climate join broadcast & 2 & 80,5 & 1,48 & 0,74 \\
+S3 & climate join broadcast & 4 & 53,9 & 2,21 & 0,55 \\
+S3 & join broadcast & 1 & 7,2 & 1,00 & 1,00 \\
+S3 & join broadcast & 2 & 7,2 & 1,00 & 0,50 \\
+S3 & join broadcast & 4 & 7,4 & 0,98 & 0,25 \\
+S3 & join shuffle & 1 & 6,7 & 1,00 & 1,00 \\
+S3 & join shuffle & 2 & 7,0 & 0,96 & 0,48 \\
+S3 & join shuffle & 4 & 7,0 & 0,95 & 0,24 \\
+S4 & build\_features delay=1 & 1 & 123,8 & 1,00 & 1,00 \\
+S4 & build\_features delay=1 & 2 & 73,0 & 1,70 & 0,85 \\
+S4 & build\_features delay=1 & 4 & 47,4 & 2,61 & 0,65 \\
