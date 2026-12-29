@@ -13,4 +13,4 @@ Dữ liệu **không** lưu trong thư mục này (Google Drive) vì quá lớn.
 
 Độ phủ chi tiết theo nước: `../04_Design/DESIGN_N3_DengueAlert.md` §3.
 
-*Bảng dữ liệu của các đề tài ứng viên khác: `../01_Research/*.md` §4 và `../01_Research/ClaudeScience/datasets_verified.csv`.*
+*Tài liệu khảo sát các đề tài ứng viên ban đầu không đính kèm trong repo nộp; đặc tả chính thức của đề tài N3 nằm ở `../04_Design/DESIGN_N3_DengueAlert.md`.*

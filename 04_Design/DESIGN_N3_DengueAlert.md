@@ -21,7 +21,7 @@ Muốn đổi một quyết định thì sửa file này trước, ghi vào mụ
 |---|---|---|
 | **RQ1** | Mô hình có đặc trưng khí hậu dự báo **vượt ngưỡng dịch** trước 1, 2, 3 tháng có tốt hơn các baseline mùa vụ (climatology, persistence) không? | E1, E2 |
 | **RQ2** | Huấn luyện trước trên các nước giàu dữ liệu (Mỹ Latinh, Thái Lan) có giúp các đơn vị thiếu dữ liệu (tỉnh Việt Nam 1994–2010, Campuchia, Lào, Philippines) không? Cần bao nhiêu năm dữ liệu địa phương thì lợi ích chuyển giao biến mất? | E3 |
-| **RQ3** | Pipeline Spark mở rộng thế nào (1→4 worker), Parquet và partition pruning lợi bao nhiêu, broadcast join so với shuffle join ra sao, streaming đạt độ trễ và thông lượng bao nhiêu? | S1–S5 |
+| **RQ3** | Pipeline Spark mở rộng thế nào (1→4 luồng `local[N]`), Parquet và partition pruning lợi bao nhiêu, broadcast join so với shuffle join ra sao, streaming đạt độ trễ và thông lượng bao nhiêu? | S1–S5 |
 
 ## 3. Dữ liệu (đã kiểm tra 2026-11-30)
 
@@ -110,7 +110,7 @@ Nhãn bắt đầu từ năm có đủ 3 năm lịch sử (VN: 1997). **Cổng:*
 |---|---|---|---|
 | B0 | Climatology: P(vượt ngưỡng) = tần suất vượt ngưỡng cùng tháng lịch của đơn vị trong train | đích | baseline mùa vụ |
 | B1 | Persistence: dự báo = `exceed_lag{d}` | — | |
-| B2 | Logistic regression (Spark MLlib, L2) | đích | đặc trưng chuẩn hóa |
+| B2 | Logistic regression (scikit-learn L2 trong `run_e1`; có bản minh họa Spark MLlib `fit_predict_logreg_spark`) | đích | đặc trưng chuẩn hóa |
 | M1 | LightGBM (cục bộ) / Spark `GBTClassifier` | đích | mô hình chính |
 | M2 | GRU 12 tháng (PyTorch, Colab) | đích | **tùy chọn**, chỉ làm nếu tuần 6 còn thời gian |
 | T0 | M1 pretrain trên nguồn, **zero-shot** trên đích | nguồn | |
@@ -147,12 +147,12 @@ Mỗi tầm h có một mô hình riêng. Seed ∈ {0, 1, 2}; báo cáo trung b�
 | **E0** | Kiểm toán dữ liệu: độ phủ theo nước/đơn vị/năm, tỷ lệ thiếu, số onset, độ phủ trạm, tỷ lệ ghép tên | `outputs/e0/*.csv` → Bảng thống kê dữ liệu, Hình độ phủ |
 | **E1** | B0, B1, B2 trên VN + đích phụ, h = 1..3 | `outputs/preds/E1_*.parquet` |
 | **E2** | M1 (+M2 tùy chọn) trên đích, 3 seed | `outputs/preds/E2_*.parquet` |
-| **E3** | T0, T1, T2 × nguồn (a, b, c) + đường cong hiệu quả dữ liệu | `outputs/preds/E3_*.parquet`, `outputs/e3_curve.csv` |
-| **E4** | Ablation: bỏ khí hậu, GHCN/POWER, delay ∈ {0, 1, 2}, k_sigma, SHAP | `outputs/e4/*.csv`, `outputs/figs/shap_*.png` |
-| **S1** | GHCN CSV → Parquet (phân vùng `year`/`country`): thời gian, dung lượng, 1/2/4 worker | `outputs/sys/s1.csv` |
+| **E3** | T0, T1, T2 × nguồn (a, b, c) + đường cong hiệu quả dữ liệu | `outputs/preds/E3_*.parquet`, `outputs/preds/E3_{M1k,T1k}_*.parquet` |
+| **E4** | Ablation: bỏ khí hậu, GHCN/POWER, delay ∈ {0, 1, 2}, k_sigma, SHAP | `outputs/preds/E4_*.parquet`, `outputs/e4/shap_t1_h1.csv` |
+| **S1** | GHCN CSV → Parquet (phân vùng `year`/`country`): thời gian, dung lượng, 1/2/4 luồng (`local[N]`) | `outputs/sys/s1.csv` |
 | **S2** | Truy vấn 1 nước × 1 thập kỷ: CSV vs Parquet vs Parquet + pruning | `outputs/sys/s2.csv` |
-| **S3** | Spatial join trạm → đơn vị: broadcast vs shuffle; 1/2/4 worker | `outputs/sys/s3.csv` |
-| **S4** | Xây feature store: 1/2/4 worker, speedup, hiệu suất | `outputs/sys/s4.csv` |
+| **S3** | Spatial join trạm → đơn vị: broadcast vs shuffle; 1/2/4 luồng (`local[N]`) | `outputs/sys/s3.csv` |
+| **S4** | Xây feature store: 1/2/4 luồng (`local[N]`), speedup, hiệu suất | `outputs/sys/s4.csv` |
 | **S5** | Streaming: Kafka replay (VN test 2007–2010 + Brazil tuần ×N để đo tải) → Structured Streaming → điểm số → sink; đo msg/s, p50/p95 latency | `outputs/sys/s5.csv` |
 
 Định dạng file dự đoán chung (`outputs/preds/{exp}_{model}_{source}_{seed}.parquet`): `unit_id, country, origin, horizon, target_month, y_true, p, split, model, exp, seed, source, k_years`.
@@ -173,7 +173,7 @@ Mỗi tầm h có một mô hình riêng. Seed ∈ {0, 1, 2}; báo cáo trung b�
 | `tab_transfer.tex` | Thiết lập & Nguồn & PR-AUC h=1 & h=2 & h=3 & Δ so với M1 (h=1) |
 | `tab_seasia.tex` (đích phụ) | Nước & B0 & M1 & T1 (PR-AUC h=1) & Số onset |
 | `tab_ablation.tex` | Biến thể & PR-AUC h=1 & h=2 & h=3 & Δ so với đầy đủ (h=1) |
-| `tab_sys.tex` | Thí nghiệm & Cấu hình & Worker & Thời gian (s) & Speedup & Hiệu suất |
+| `tab_sys.tex` | Thí nghiệm & Cấu hình & Luồng (`local[N]`) & Thời gian (s) & Speedup & Hiệu suất |
 | `tab_stream.tex` | Tốc độ mục tiêu (msg/s) & Đạt được (msg/s) & p50 (ms) & p95 (ms) & Lag tối đa (s) |
 
 | Hình | Nội dung |
@@ -183,7 +183,7 @@ Mỗi tầm h có một mô hình riêng. Seed ∈ {0, 1, 2}; báo cáo trung b�
 | `fig_cost_curve.pdf` | Chi phí theo tỷ lệ C_miss/C_alarm |
 | `fig_leadtime.pdf` | Phân bố lead time theo mô hình |
 | `fig_shap.pdf` | SHAP: top 15 đặc trưng của T1, h=1 |
-| `fig_scaling.pdf` | Speedup S1/S3/S4 theo số worker |
+| `fig_scaling.pdf` | Speedup S1/S3/S4 theo số luồng (`local[N]`) |
 | `fig_vn_map.pdf` | Bản đồ xác suất vượt ngưỡng các tỉnh VN tại một tháng test |
 
 ## 9. Kiến trúc hệ thống
@@ -246,3 +246,4 @@ Hạ tầng: Spark 3.5 (local[N] trên laptop hoặc standalone 1 master + 2–3
 | 2026-11-30 | SHAP tính trên val VN; Philippines có cả đơn vị Admin1 và Admin2 nên cần tải ranh giới cả hai cấp | Theo hiện trạng dữ liệu |
 | 2026-12-16 | Bổ sung quy đổi chỉ số cấp tháng (`tab_monthly_bench.tex`, $\tau_{\text{Youden}}$ chọn trên val, BSS so với B0) và bảng đối chiếu định vị với hệ thống quốc tế (`tab_ext_bench`, thêm 4 tài liệu tham khảo) | Không huấn luyện lại, tính từ dự đoán test đóng băng ngày 10/12 |
 | 2026-12-29 | Rà soát theo `REVIEW_DO_AN.md`: bổ sung cột cảnh báo sai hợp cả 3 tầm (`false_alarms_any_horizon_per_unit_year`) vào `tab_event.tex` (6 cột), sửa lỗi `combine_sources` thiếu `climate_coverage`/`n_stations` ở dòng thuần POWER, tách `ghcn_parquet_bench` khỏi dữ liệu mô hình, cách ly `make_report` không `--final` vào `val_preview/`, lưu `cols_T1_{source}.json` riêng, cập nhật `run_s5.sh` mặc định nguồn `c` và chờ rút backlog, thêm lọc `run_tag`/`#` cho dashboard, và chỉnh sửa toàn bộ diễn giải vượt bằng chứng trong báo cáo LaTeX | Giữ nguyên kết quả mô hình và cổng test đã mở; chỉ thêm cột tính lại từ dự đoán đóng băng |
+| 2026-12-29 | Đồng bộ đặc tả lần 2 (`worker` → `luồng local[N]`, B2 scikit-learn, E3/E4 đầu ra thật), sửa vòng chờ backlog `run_s5.sh` theo dõi dòng mới nhất + `START_LINE` + báo lỗi khi timeout, khôi phục mẫu dữ liệu và thêm `06_Report/val_preview/` vào `.gitignore`, ghi rõ note tái lập `combine_sources` (kết quả báo cáo sinh từ commit `aad5b61`) | Theo kiểm tra lần 2 (mục 0) trong `REVIEW_DO_AN.md` |

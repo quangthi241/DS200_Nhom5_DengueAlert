@@ -33,10 +33,11 @@ $26{,}5\%$ ở $h=3$; cảnh báo sai $0{,}56$/unit-năm ở $h=1$ nhưng $1{,}5
 với \textbf{T2 gộp} (nguồn Mỹ Latinh~a, giảm $65\%$ chi phí so với B0 ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$;
 cảnh báo sai $1{,}06$ ở $h=1$ và $1{,}19$ khi hợp 3 tầm). Ở 4 nước đích phụ Đông Nam Á, T1 cải thiện có ý nghĩa
 thống kê (CI 95\% không chứa 0) tại Campuchia ($0{,}242 \to 0{,}499$) và Malaysia ($0{,}278 \to 0{,}555$), trong khi
-Lào và Philippines tăng nhẹ nhưng CI chứa 0. Khi đối chiếu định vị với các hệ thống quốc tế (chỉ mang tính bối cảnh,
-không so sánh 1--1 do khác giai đoạn, ngưỡng dịch và đơn vị đánh giá), ROC-AUC ($0{,}841$--$0{,}864$, riêng $h=1$
-đạt $0{,}891$--$0{,}908$) và Brier Skill Score ($+0{,}247$ đến $+0{,}294$) của T1/T2 cùng cỡ với các hệ thống
-cảnh báo vận hành như D-MOSS và WHO-TDR EWARS. Về hệ thống, lọc biến khí hậu, loại bản ghi lỗi và chuyển sang
+Lào và Philippines tăng nhẹ nhưng CI chứa 0. Khi đối chiếu định vị với các hệ thống quốc tế (chỉ mang tính bối cảnh, không so sánh 1--1 do khác giai đoạn, ngưỡng
+dịch và đơn vị đánh giá), ROC-AUC của T1/T2 ($0{,}841$--$0{,}864$, riêng $h=1$ đạt $0{,}891$--$0{,}908$) nằm cùng
+vùng với D-MOSS vận hành ($0{,}586$--$0{,}851$); Brier Skill Score đạt $+0{,}247$ đến $+0{,}294$ so với baseline B0
+của đồ án. Khi đặt cạnh WHO-TDR EWARS (không báo cáo ROC-AUC hay BSS), PPV của đồ án tại ngưỡng Youden
+($26{,}5$--$27{,}0\%$) thấp hơn mức công bố của EWARS ($40$--$88\%$). Về hệ thống, lọc biến khí hậu, loại bản ghi lỗi và chuyển sang
 Parquet giúp giảm dung lượng $20\times$ ($13{,}67 \to 0{,}683$\,GB), kết hợp partition pruning tăng tốc truy vấn
 $18{,}4\times$ ($79{,}0 \to 4{,}3$\,s), các job Spark batch tăng tốc $2{,}21$--$3{,}11\times$ khi tăng $1\to 4$ luồng
 (\code{local[N]}), và streaming theo kịp mức $200$\,msg/s ($\text{p50} = 3{,}6$\,s), đạt $495{,}5$\,msg/s ở mục tiêu

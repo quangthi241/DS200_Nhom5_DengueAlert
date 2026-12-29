@@ -1,6 +1,6 @@
 # N3 — DengueAlert: Cảnh báo sớm vượt ngưỡng dịch sốt xuất huyết từ dữ liệu khí hậu
 
-*Nguồn: Claude Science (`../../01_Research/ClaudeScience/DS200_topic_report.md`, mục N3). Dữ liệu được kiểm tra lại trực tiếp ngày 2026-11-30: tải bản OpenDengue V1.3.1 về và đếm từng dòng, đọc inventory trạm NOAA GHCN.*
+*Bản ghi chú khảo sát đề tài ban đầu (không đính kèm thư mục nghiên cứu gốc trong repo nộp); đã được thay thế bởi đặc tả chính thức `../04_Design/DESIGN_N3_DengueAlert.md`. Dữ liệu được kiểm tra lại trực tiếp ngày 2026-11-30: tải bản OpenDengue V1.3.1 về và đếm từng dòng, đọc inventory trạm NOAA GHCN.*
 
 ## 0. Tình trạng dữ liệu (đã kiểm tra 2026-11-30)
 

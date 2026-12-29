@@ -82,6 +82,7 @@ python -m denguealert.features                                                  
 ```
 
 - **Kiểm tra:** `unit_climate_monthly.parquet` phải có ≥ 90% unit-tháng của VN có `tmean`. Nếu dưới 60% ở hơn 30% số tỉnh thì dùng POWER làm nguồn chính (spec §11): `combine_climate --mode power`.
+- **Ghi chú tái lập (bản sửa `combine_sources`):** Kết quả hiện tại trong báo cáo (`outputs/preds/`, `outputs/e0/`, `tab_e0_coverage.tex`) được dựng từ dữ liệu trước bản sửa `combine_sources` (commit `aad5b61`, khi 388 dòng thuần POWER của VN còn để trống `climate_coverage`). Vì `climate_coverage` và `n_stations` là đặc trưng đầu vào trong `models/cols.json`, việc dựng lại khí hậu/đặc trưng và huấn luyện lại bằng mã mới có thể làm thay đổi nhẹ kết quả mô hình và nâng độ phủ E0 của VN từ `96%` lên `100%`. Do cổng test đã mở ngày 10/12, nhóm giữ nguyên kết quả đã đóng băng.
 - Các bước E1–E4 tự đọc `features.parquet`. Nếu không có file đó thì tự dùng thư mục Spark `features/`.
 
 ## 5. Thí nghiệm mô hình (E1–E4)
@@ -103,7 +104,7 @@ Sau mỗi lần chạy lại, mở `06_Report` và biên dịch để xem bảng
 cd ../06_Report && latexmk -xelatex main.tex
 ```
 
-## 6. Hệ thống: S1–S4 (đo mở rộng 1/2/4 worker)
+## 6. Hệ thống: S1–S4 (đo mở rộng 1/2/4 luồng `local[N]`)
 
 ```bash
 bash scripts/run_scaling.sh 2001 2010       # mỗi lần chạy thêm dòng vào outputs/sys/s1..s4.csv
@@ -124,11 +125,11 @@ python -m denguealert.jobs.ghcn_to_parquet --master local[4] --years 1993 2024 -
 
 ## 7. Streaming: S5
 
-Cần có Kafka đang chạy và mô hình `models/T1_b_h{1,2,3}.txt` từ E3.
+Cần có Kafka đang chạy và mô hình `models/T1_c_h{1,2,3}.txt` từ E3 (nhóm nguồn `c` chốt trên val).
 
 ```bash
-# Terminal 1: bộ chấm điểm
-python -m denguealert.streaming.stream_score --master local[4] --source b --run-tag demo
+# Terminal 1: bộ chấm điểm (mặc định nguồn c)
+python -m denguealert.streaming.stream_score --master local[4] --source c --run-tag demo
 # Terminal 2: phát lại VN (warm-up 2001–2006, chấm điểm từ 2007)
 python -m denguealert.streaming.producer --countries VNM --start 2001-01 --end 2010-12 --score-from 2007-01 --rate 200
 # Dừng terminal 1 (Ctrl+C), rồi tổng hợp:

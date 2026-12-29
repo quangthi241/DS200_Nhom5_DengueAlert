@@ -29,14 +29,14 @@ python -m denguealert.<package>.<module>        # every pipeline step is a modul
 streamlit run src/denguealert/dashboard/app.py
 ```
 
-Install: `uv pip install -e ".[all]"` (add `.[gru]` for the optional GRU). No linter is configured.
+Install: `uv pip install -e ".[all]"` (add `.[gru]` for the optional GRU, `.[slides]` for `python-pptx` + `Pillow`). No linter is configured.
 
-Report: `cd 06_Report && latexmk -xelatex main.tex` (needs TeX Live or Overleaf). Slides: `python 07_Slides/build_slides.py` (needs `python-pptx` and Pillow; `python-pptx` is not declared in `pyproject.toml`).
+Report: `cd 06_Report && latexmk -xelatex main.tex` (needs TeX Live or Overleaf). Slides: `python 07_Slides/build_slides.py`.
 
 ## Hard rules
 
 - **Test-set gate.** All choices (thresholds τ, best source group, pooled weight w, hyperparameters) are made on val (2005–2006). `make_report --final` reports test (2007–2010) and is meant to run once. It was already run on 2026-12-10, so do not change the configuration and rerun it; an unavoidable rerun must be justified in `budget.md` and in the report.
-- **Do not run `make_report` without `--final` casually.** It overwrites the committed test tables and figures in `06_Report/` with validation numbers.
+- **`make_report` without `--final`** now writes to `06_Report/val_preview/` (gitignored) instead of overwriting the committed test tables and figures in `06_Report/`. Always keep `--final` only for the frozen test report.
 - **No hand-typed numbers** in generated report tables; `make_report.py` writes them. E4 (ablation) always reports on val, even with `--final`.
 - **Data stays outside the repo**, under `$DENGUE_DATA/{raw,processed,outputs,models}`.
 
@@ -57,9 +57,10 @@ Flow: `ingest/` (downloads) → `jobs/` (Spark batch) → feature store → `exp
 ## Gotchas
 
 - `load_features` prefers `processed/features.parquet` (pandas) over `processed/features/` (Spark). A leftover pandas file silently hides newer Spark output.
-- `run_e3` saves a T1 model per group but a single shared `models/cols.json`, overwritten by the last group run.
-- Streaming uses source group **c** (chosen on val), but `stream_score` and `scripts/run_s5.sh` default to `b`; run `bash scripts/run_s5.sh c`.
-- At 5000 msg/s, the fixed `sleep 30` in `run_s5.sh` stopped the stream before it drained. Wait for the backlog to clear before trusting that run.
+- **Reproducibility of `combine_sources`:** Frozen report results (`outputs/preds/`, `outputs/e0/`, `tab_e0_coverage.tex`) were built with code prior to the `combine_sources` fix (commit `aad5b61`, where pure-POWER rows left `climate_coverage` as `NaN`). Because `climate_coverage` and `n_stations` are model features in `models/cols.json`, rebuilding climate/features and retraining on current code may change model metrics slightly and raise VNM E0 coverage from 96% to 100%. Do not retrain after the frozen test gate.
+- `run_e3` now saves per-group `models/cols_T1_{grp}.json` alongside legacy `cols.json`; `run_e4` and `stream_score` prefer `cols_T1_{source}.json` and fall back to `cols.json`.
+- `stream_score` and `scripts/run_s5.sh` now default to source group **c** (chosen on val) and wait for Spark backlog drain (ignoring lines from previous runs and failing on timeout via `DRAIN_TIMEOUT=300`, `IDLE_POLLS=3`).
+- `scripts/run_scaling.sh` now writes S1/S2 benchmark Parquet to `processed/ghcn_parquet_bench/` (`--out` / `--parquet`) so it does not mix global 2001–2010 partitions into the model's `ghcn_parquet/`.
 - Benchmark jobs append to `outputs/sys/*.csv`, and streaming appends to `outputs/stream/alerts/`; reruns add rows rather than replace them.
 - Raw GHCN CSVs were deleted to save disk. `ghcn_to_parquet` (S1) and the CSV part of `bench_query` (S2) need a fresh download; `processed/ghcn_parquet/` remains.
 - `07_Slides/build_slides.py` hardcodes result numbers and uses PNG copies of the figures in `07_Slides/assets/`. Neither follows `make_report`, so update both by hand when results change.

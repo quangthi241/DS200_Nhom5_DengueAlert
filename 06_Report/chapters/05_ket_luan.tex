@@ -28,10 +28,12 @@ Kết quả trên tập kiểm tra 2007--2010 cho phép trả lời trực tiế
         đơn; pipeline streaming theo kịp tải $200$\,msg/s ($\text{p50}=3{,}6$\,s), đạt $495{,}5$\,msg/s ở mục tiêu
         $1.000$ và trần xử lý $1.188{,}6$\,msg/s (chưa theo kịp tải đầu vào $1.000$--$5.000$\,msg/s).
   \item \textbf{Định vị so với hệ thống tổ chức quốc tế (không so sánh 1--1):} Trên quy đổi cấp tháng tại Việt Nam,
-        T1 và T2 đạt ROC-AUC $0{,}891$--$0{,}908$ ($h=1$), Brier Skill Score $+0{,}247$ đến $+0{,}294$, độ nhạy
-        $86{,}9$--$88{,}4\%$ kèm PPV $26{,}5$--$27{,}0\%$ tại $\tau_{\text{Youden}}$ (Accuracy $\tau_{F1}$ đạt $91{,}1\%$
-        so với mốc lớp đa số $90{,}9\%$). Các chỉ số phân biệt cùng cỡ với D-MOSS và EWARS nhưng khác giai đoạn, ngưỡng
-        dịch, đơn vị thời gian và nguồn dữ liệu nên chỉ mang tính định vị bối cảnh.
+        ROC-AUC của T1 và T2 ($0{,}841$--$0{,}864$, riêng $h=1$ đạt $0{,}891$--$0{,}908$) nằm cùng vùng với D-MOSS vận
+        hành ($0{,}586$--$0{,}851$); Brier Skill Score đạt $+0{,}247$ đến $+0{,}294$ so với baseline B0 của đồ án
+        (không so trực tiếp với D-MOSS hay EWARS vì thiếu số liệu cùng chỉ số). Tại $\tau_{\text{Youden}}$, độ nhạy
+        $86{,}9$--$88{,}4\%$ đi kèm PPV $26{,}5$--$27{,}0\%$ --- thấp hơn vùng PPV $40$--$88\%$ của WHO-TDR EWARS
+        (Accuracy $\tau_{F1}$ đạt $91{,}1\%$ so với mốc lớp đa số $90{,}9\%$). Do khác giai đoạn, ngưỡng dịch, đơn vị
+        thời gian và nguồn dữ liệu, phép đối chiếu chỉ mang tính định vị bối cảnh.
 \end{itemize}
 \emph{Ghi chú minh bạch về phạm vi thực thi (\code{outputs/budget.md}):} Theo phương án dự phòng ở đặc tả mục~11,
 nhóm bỏ mô hình tùy chọn M2 (GRU PyTorch) để tập trung kiểm chứng trọn vẹn chuỗi Spark--LightGBM--Kafka; việc nén
