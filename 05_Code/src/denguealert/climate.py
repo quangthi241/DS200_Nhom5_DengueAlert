@@ -117,6 +117,9 @@ def combine_sources(ghcn: pd.DataFrame | None, power: pd.DataFrame | None, mode:
         for v in CLIMATE_VARS:
             if v + "_pw" in out:
                 out[v] = out[v].fillna(out[v + "_pw"]) if v in out else out[v + "_pw"]
+        for q in ("climate_coverage", "n_stations"):
+            if q + "_pw" in out:
+                out[q] = out[q].fillna(out[q + "_pw"]) if q in out else out[q + "_pw"]
         src_missing = out["climate_source"].isna()
         out["climate_source"] = np.where(src_missing, "power", "ghcn+power")
         out = out[[c for c in out.columns if not c.endswith("_pw")]]

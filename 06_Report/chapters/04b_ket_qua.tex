@@ -30,13 +30,13 @@ Hình~\ref{fig:workflow} là thứ tự chạy. Lệnh cụ thể nằm trong \c
 E0 & Kiểm toán dữ liệu: độ phủ theo nước, đơn vị, năm; tỷ lệ thiếu; số onset; độ phủ trạm; tỷ lệ ghép tên & Bảng~\ref{tab:e0}, Hình~\ref{fig:coverage} \\
 E1 & Baseline B0, B1, B2 trên Việt Nam và đích phụ, $h=1..3$ & \code{preds/E1\_*.parquet} \\
 E2 & M1 (+M2 tùy chọn) trên đích, 3 seed & \code{preds/E2\_*.parquet} \\
-E3 & T0, T1, T2 $\times$ nguồn (a, b, c) + đường cong hiệu quả dữ liệu & \code{preds/E3\_*.parquet}, \code{e3\_curve.csv} \\
-E4 & Ablation: bỏ khí hậu; GHCN/POWER; $d\in\{0,1,2\}$; $k_\sigma$; SHAP & \code{e4/*.csv}, \code{figs/shap\_*.png} \\
+E3 & T0, T1, T2 $\times$ nguồn (a, b, c) + đường cong hiệu quả dữ liệu & \code{preds/E3\_*.parquet}, \code{preds/E3\_\{M1k,T1k\}\_*.parquet} \\
+E4 & Ablation: bỏ khí hậu; GHCN/POWER; $d\in\{0,1,2\}$; $k_\sigma$; SHAP & \code{preds/E4\_*.parquet}, \code{e4/shap\_t1\_h1.csv} \\
 \midrule
-S1 & GHCN CSV $\to$ Parquet (phân vùng \code{year}/\code{country}): thời gian, dung lượng, 1/2/4 worker & \code{sys/s1.csv} \\
+S1 & GHCN CSV $\to$ Parquet (phân vùng \code{year}/\code{country}): thời gian, dung lượng, 1/2/4 luồng & \code{sys/s1.csv} \\
 S2 & Truy vấn 1 nước $\times$ 1 thập kỷ: CSV, Parquet, Parquet + pruning & \code{sys/s2.csv} \\
-S3 & Ghép trạm $\to$ đơn vị: broadcast vs shuffle; 1/2/4 worker & \code{sys/s3.csv} \\
-S4 & Xây kho đặc trưng: 1/2/4 worker, speedup, hiệu suất & \code{sys/s4.csv} \\
+S3 & Ghép trạm $\to$ đơn vị: broadcast vs shuffle; 1/2/4 luồng & \code{sys/s3.csv} \\
+S4 & Xây kho đặc trưng: 1/2/4 luồng, speedup, hiệu suất & \code{sys/s4.csv} \\
 S5 & Streaming: Kafka phát lại $\to$ Structured Streaming $\to$ điểm $\to$ sink; msg/s, p50/p95 & \code{sys/s5.csv} \\
 \bottomrule
 \end{tabularx}
@@ -88,11 +88,11 @@ và S5. Tập test chỉ được đọc ở lần chạy cuối của \code{mak
         (Mục~\ref{sec:eventmetrics}).
   \item \textbf{Đường cong chi phí:} $C_{\text{miss}}\cdot\mathrm{FN} + C_{\text{alarm}}\cdot\mathrm{FP}$ với tỷ
         lệ $C_{\text{miss}}/C_{\text{alarm}} \in \{1,2,5,10\}$.
-  \item \textbf{Thống kê:} trung bình $\pm$ độ lệch chuẩn qua 3 seed; CI 95\% bằng bootstrap khối theo
-        (đơn vị, năm), 1.000 lần; skill so với B0 là
-        $\mathrm{PR\text{-}AUC}_{\text{mô hình}} - \mathrm{PR\text{-}AUC}_{B0}$, kiểm định bằng paired bootstrap.
-  \item \textbf{Hệ thống:} speedup $S_n = T_1/T_n$ và hiệu suất $E_n = S_n/n$ với $n$ worker; dung lượng và thời
-        gian quét; thông lượng (msg/s) và độ trễ p50/p95 của streaming.
+  \item \textbf{Thống kê:} trung bình xác suất dự báo qua 3 seed (\code{seed\_avg}) trước khi tính các chỉ số;
+        CI 95\% bằng bootstrap khối theo (đơn vị, năm), 1.000 lần. Kiểm định hiệu số giữa hai mô hình
+        dùng \code{paired\_bootstrap} (cài trong \code{evaluation/metrics.py}) làm phân tích kiểm chứng bổ sung.
+  \item \textbf{Hệ thống:} speedup $S_n = T_1/T_n$ và hiệu suất $E_n = S_n/n$ với $n$ luồng (\code{local[n]} trên
+        máy đơn); dung lượng và thời gian quét; thông lượng (msg/s) và độ trễ p50/p95 của streaming.
 \end{itemize}
 
 \subsection{RQ1: mô hình khí hậu so với baseline mùa vụ}
@@ -123,16 +123,16 @@ T1 Chuyển giao + tinh chỉnh & \tbd & \tbd & \tbd & \tbd & \tbd \\}
 \caption[Chỉ số theo sự kiện trên tập test Việt Nam]{Chỉ số theo sự kiện trên tập test Việt Nam (\code{tables/tab\_event.tex}).}
 \label{tab:event}
 \small
-\begin{tabularx}{\textwidth}{@{}L cccc@{}}
+\begin{tabularx}{\textwidth}{@{}L ccccc@{}}
 \toprule
-\textbf{Mô hình} & \textbf{Detection} & \textbf{Lead time TB} & \textbf{Cảnh báo sai} & \textbf{F1@$\tau$} \\
- & \textbf{rate} & (tháng) & / unit-năm & ($h=1$) \\
+\textbf{Mô hình} & \textbf{Detection} & \textbf{Lead time TB} & \textbf{FA ($h{=}1$)} & \textbf{FA (hợp 3 tầm)} & \textbf{F1@$\tau$} \\
+ & \textbf{rate} & (tháng) & / unit-năm & / unit-năm & ($h=1$) \\
 \midrule
 \tabrows{tab_event}{%
-B0 Climatology & \tbd & \tbd & \tbd & \tbd \\
-B1 Persistence & \tbd & \tbd & \tbd & \tbd \\
-M1 LightGBM    & \tbd & \tbd & \tbd & \tbd \\
-T1 Chuyển giao + tinh chỉnh & \tbd & \tbd & \tbd & \tbd \\}
+B0 Climatology & \tbd & \tbd & \tbd & \tbd & \tbd \\
+B1 Persistence & \tbd & \tbd & \tbd & \tbd & \tbd \\
+M1 LightGBM    & \tbd & \tbd & \tbd & \tbd & \tbd \\
+T1 Chuyển giao + tinh chỉnh & \tbd & \tbd & \tbd & \tbd & \tbd \\}
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -154,20 +154,28 @@ T1 Chuyển giao + tinh chỉnh & \tbd & \tbd & \tbd & \tbd \\}
 Trên tập test Việt Nam 2007--2010 (tỷ lệ vượt ngưỡng nền $9{,}1\%$, 117 onset), \textbf{M1 LightGBM} vượt rõ rệt
 tất cả các baseline ở cả ba tầm dự báo (Bảng~\ref{tab:main}): PR-AUC đạt $0{,}529$ [CI 95\%: $0{,}42$--$0{,}62$] ở
 $h=1$ (gấp $5{,}2\times$ B0 Climatology $0{,}102$ và $2{,}3\times$ B1 Persistence $0{,}234$), giảm dần theo tầm dự
-báo xuống $0{,}390$ ở $h=2$ và $0{,}330$ ở $h=3$, với ROC-AUC trung bình $0{,}840$ và Brier $0{,}067$ (so với B2
-Logistic đạt $0{,}436/0{,}309/0{,}244$). Khi bổ sung học chuyển giao, \textbf{T1 tinh chỉnh (nguồn c)} và \textbf{T2
-gộp $w=1$ (nguồn a)} tiếp tục nâng PR-AUC $h=1$ lên $0{,}559$ và $0{,}597$ (Brier giảm còn $0{,}062$).
+báo xuống $0{,}390$ ở $h=2$ và $0{,}330$ ở $h=3$, với ROC-AUC trung bình $0{,}840$ và Brier $0{,}067$. So với B2
+Logistic ($0{,}436/0{,}309/0{,}244$), kiểm định \code{paired\_bootstrap} xác nhận M1 hơn có ý nghĩa thống kê ở
+$h=1$ ($\Delta = +0{,}093$, CI 95\% $[0{,}030;\,0{,}161]$). Tuy nhiên, việc thắng các baseline chỉ chứng tỏ mô hình
+cây học tốt hơn mô hình đơn giản, \emph{không tách riêng được đóng góp của đặc trưng khí hậu} (xem phân tích ablation
+E4 ở Mục~5.5). Khi bổ sung học chuyển giao, \textbf{T1 tinh chỉnh (nguồn c)} và \textbf{T2 gộp $w=1$ (nguồn a)}
+nâng PR-AUC $h=1$ lên $0{,}559$ và $0{,}597$ (Brier giảm còn $0{,}062$).
 
 Ở đánh giá theo sự kiện (Bảng~\ref{tab:event} và Hình~\ref{fig:lead-cost}), B0 Climatology đạt tỷ lệ phát hiện $1{,}000$
 chỉ do bật cảnh báo quá rộng, kéo theo $10{,}91$ cảnh báo sai mỗi unit-năm ($\text{F1}@\tau = 0{,}166$) và chi phí
 vọt lên $10{,}87$/unit-năm khi $C_{\text{miss}}/C_{\text{alarm}}=10$. B1 Persistence bỏ lỡ $70{,}1\%$ onset (lead time
-TB $0{,}64$ tháng). Ngược lại, M1 giữ cảnh báo sai ở mức thấp ($0{,}59$/unit-năm, $\text{F1}@\tau = 0{,}499$), còn
-\textbf{T1 (nguồn c)} đạt tỷ lệ phát hiện $0{,}487$ với lead time trung bình $1{,}13$ tháng ($\sim 4{,}9$ tuần;
-$26{,}5\%$ onset được báo trước đủ 3 tháng và $11{,}1\%$ trước 2 tháng) cùng tỷ lệ cảnh báo sai $0{,}56$/unit-năm.
-Trên đường cong chi phí (Hình~\ref{fig:lead-cost}b), T2 ($3{,}82$), T0 ($4{,}05$), T1 ($4{,}41$) và M1 ($4{,}92$) đều
-giảm $55$--$65\%$ chi phí so với B0 ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$. Mức báo trước $0{,}88$--$1{,}13$
-tháng là đủ biên độ cho CDC lập kế hoạch phun hóa chất cục bộ ($2$--$4$ tuần) đối với các đợt dịch được phát hiện,
-dù vẫn còn khoảng một nửa số onset chưa được báo sớm ở ngưỡng tối ưu F1 trên val.
+TB $0{,}64$ tháng). Với \textbf{T1 (nguồn c)}, tỷ lệ phát hiện là $0{,}487$ và giá trị trung bình hình thức là
+$1{,}13$ tháng (tính cả onset bỏ lỡ là $0$). Tuy nhiên, vì gốc dự báo $t$ là \emph{cuối} tháng $t$, thời gian thực
+có trước \emph{đầu} tháng dịch $t+h$ chỉ khoảng $h-1$ tháng (cảnh báo ở $h=1$ phát sát đầu tháng dịch). Vì vậy,
+không thể quy đổi trực tiếp $1{,}13$ tháng thành ``4,9 tuần kịp phun hóa chất''; thay vào đó cần xem phân bố cụ thể:
+với T1, \textbf{51,3\%} onset bị bỏ lỡ ($\mathrm{LT}=0$), \textbf{11,1\%} báo ở $h=1$ (sát đầu tháng dịch),
+\textbf{11,1\%} ở $h=2$ (trước $\sim 1$ tháng) và \textbf{26,5\%} ở $h=3$ (trước $\sim 2$ tháng) --- tức có $37{,}6\%$
+onset được báo trước tối thiểu $\sim 1$ tháng. Đồng thời, khi tính cảnh báo sai trên \textbf{cùng cơ sở hợp cả 3 tầm}
+với tỷ lệ phát hiện (Bảng~\ref{tab:event}), thứ tự mô hình đảo lại: \textbf{M1} ít báo sai nhất ($0{,}99$/unit-năm;
+riêng $h=1$ là $0{,}59$), tiếp theo là \textbf{T2} ($1{,}19$; riêng $h=1$ là $1{,}06$), còn \textbf{T1} tăng lên
+\textbf{1,50}/unit-năm (riêng $h=1$ là $0{,}56$). Trên đường cong chi phí (Hình~\ref{fig:lead-cost}b), T2 ($3{,}82$),
+T0 ($4{,}05$), T1 ($4{,}41$) và M1 ($4{,}92$) đều giảm $55$--$65\%$ chi phí so với B0 ở tỷ lệ
+$C_{\text{miss}}/C_{\text{alarm}}=10$.
 
 \subsection{RQ2: học chuyển giao liên quốc gia}
 
@@ -222,21 +230,33 @@ Malaysia    & \tbd & \tbd & \tbd & \tbd \\}
 
 Bảng~\ref{tab:transfer} cho thấy rõ sự khác biệt giữa các phương thức chuyển giao. Ở thiết lập \textbf{T0 zero-shot},
 nguồn Mỹ Latinh~(a) bị \emph{negative transfer} mạnh ($\Delta = -0{,}092$ so với M1 ở $h=1$) do khác biệt mùa dịch
-và độ phủ GHCN của Brazil chỉ đạt 10\%; nguồn châu Á~(c) hầu như không mất hiệu năng ($\Delta = -0{,}001$, PR-AUC
-$0{,}528$) ngay cả khi chưa dùng dữ liệu Việt Nam. Khi tinh chỉnh (\textbf{T1}) hoặc gộp mẫu (\textbf{T2}, $w=1$ là
-tốt nhất trên val), cả ba nguồn a/b/c đều xóa bỏ hoàn toàn negative transfer và vượt M1 ở mọi tầm $h$: tại $h=1$,
-T1 tăng $+0{,}064$ (nguồn~a, PR-AUC $0{,}593$), $+0{,}055$ (nguồn~b, $0{,}584$) và $+0{,}030$ (nguồn~c, $0{,}559$);
-T2 đạt cao nhất ở nguồn~a ($0{,}597$, $+0{,}068$) và nguồn~b ($0{,}596$, $+0{,}067$, dẫn đầu ở $h=2$: $0{,}463$ và
-$h=3$: $0{,}395$). Lưu ý rằng nguồn~c được chốt trên val làm đại diện T1 (Bảng~\ref{tab:main}) và cho streaming S5,
-nên khi sang test nguồn~a và~b nhỉnh hơn ở $h=1$ nhưng khoảng tin cậy 95\% vẫn chồng lấn đáng kể.
+và độ phủ GHCN của Brazil chỉ đạt 10\%; nguồn châu Á~(c, thực tế chỉ gồm Thái Lan do Đài Loan bị loại khi lọc đơn
+vị) hầu như không mất hiệu năng ($\Delta = -0{,}001$, PR-AUC $0{,}528$). Khi tinh chỉnh (\textbf{T1}) hoặc gộp mẫu
+(\textbf{T2}, $w=1$ là tốt nhất trên val), cả ba nguồn a/b/c đều cho ước lượng điểm cao hơn M1 ở mọi tầm $h$. Tuy
+nhiên, kiểm định \code{paired\_bootstrap} trên tập test (phân tích bổ sung sau khi mở cổng test) cho thấy:
+\textbf{T2 (nguồn a)} hơn M1 có ý nghĩa thống kê ở $h=1$ ($\Delta = +0{,}068$, CI 95\% $[0{,}018;\,0{,}115]$) và
+$h=2$ ($+0{,}060$, $[0{,}010;\,0{,}116]$; ở $h=3$: $+0{,}033$, $[-0{,}018;\,0{,}091]$); trong khi \textbf{T1 (nguồn c)}
+có CI 95\% chứa 0 ở cả 3 tầm ($h=1$: $+0{,}030$, $[-0{,}005;\,0{,}066]$; $h=2$: $+0{,}051$, $[-0{,}000;\,0{,}104]$;
+$h=3$: $+0{,}016$, $[-0{,}051;\,0{,}078]$).
+
+\textbf{Hai lưu ý quan trọng khi diễn giải RQ2.} Thứ nhất, theo thiết kế ở Bảng~\ref{tab:split} (đặc tả mục~5), dữ liệu
+nguồn từ năm 2011 trở đi được dùng để huấn luyện T0/T1/T2 đánh giá trên test 2007--2010; trong vận hành thật dữ liệu
+tương lai này không tồn tại, và M1 không có lợi thế đó, nên một phần mức tăng có thể đến từ lượng dữ liệu nguồn sau
+2010 (cần một thí nghiệm đối chứng chỉ dùng nguồn $\le 2004$ ở hướng mở rộng). Thứ hai, \textbf{T2 (nguồn a)} mới là
+mô hình đạt PR-AUC trung bình cao nhất ngay cả trên tập val ($0{,}291$ so với $0{,}269$ của T1 nguồn~c) lẫn tập test;
+nhóm vẫn giữ T1 (nguồn~c) làm đại diện nhánh tinh chỉnh và nạp vào streaming S5 do đặc tả ban đầu chọn T1 làm phương
+án chính (không cần truyền dữ liệu nguồn khi tinh chỉnh tại chỗ và nguồn~c chỉ là Thái Lan lân cận), trong khi mô hình
+gộp T2 được báo cáo song song đầy đủ ở Bảng~\ref{tab:main} và Bảng~\ref{tab:transfer}.
 
 Trên đường cong hiệu quả dữ liệu (Hình~\ref{fig:e3curve}, chạy trên nguồn~b theo RUNBOOK), T1 vượt M1 tại
 \textbf{mọi mốc} $k \in \{1,2,3,5,8\}$ năm dữ liệu địa phương: mức chênh lớn nhất xuất hiện khi dữ liệu đích khan hiếm
 ($k=1$: $0{,}537$ vs $0{,}424$; $k=2$: $0{,}546$ vs $0{,}403$; $k=5$: $0{,}557$ vs $0{,}397$), và ngay tại $k=8$ năm
 hai đường vẫn chưa giao nhau ($0{,}584$ vs $0{,}537$, còn lợi $+0{,}048$). Trên bốn nước đích phụ Đông Nam Á
-(Bảng~\ref{tab:seasia}), T1 cải thiện mạnh mẽ PR-AUC $h=1$ so với M1: Campuchia ($0{,}242 \to 0{,}499$), Lào
-($0{,}468 \to 0{,}530$), Philippines ($0{,}611 \to 0{,}633$) và Malaysia ($0{,}278 \to 0{,}555$), khẳng định giá trị rõ
-rệt của học chuyển giao cho các hệ thống giám sát ít đơn vị hoặc chuỗi ngắn.
+(Bảng~\ref{tab:seasia}), T1 cho ước lượng điểm cao hơn M1 ở cả bốn nước, nhưng kiểm định \code{paired\_bootstrap} tại
+$h=1$ cho thấy chỉ \textbf{Campuchia} ($0{,}242 \to 0{,}499$, $\Delta = +0{,}257$, CI $[0{,}147;\,0{,}358]$) và
+\textbf{Malaysia} ($0{,}278 \to 0{,}555$, $\Delta = +0{,}277$, CI $[0{,}137;\,0{,}406]$) có cải thiện chắc chắn (CI
+không chứa 0), còn Lào ($0{,}468 \to 0{,}530$, $\Delta = +0{,}062$, $[-0{,}002;\,0{,}140]$) và Philippines
+($0{,}611 \to 0{,}633$, $\Delta = +0{,}021$, $[-0{,}011;\,0{,}057]$) chưa đạt ý nghĩa thống kê.
 
 \subsection{Ablation và giải thích mô hình}
 
@@ -277,24 +297,33 @@ Ngưỡng phân vị 75 & \tbd & \tbd & \tbd & \tbd \\}
 \label{fig:shap-map}
 \end{figure}
 
-Trên tập val Việt Nam 2005--2006 (chỉ gồm 35 onset), Bảng~\ref{tab:ablation} cho thấy độ trễ báo cáo $d$ là yếu tố
-nhạy nhất: nếu biết ca ngay cuối tháng ($d=0$), PR-AUC $h=1$ tăng mạnh $+0{,}085$ ($0{,}312 \to 0{,}396$); ngược lại
-nếu chậm 2 tháng ($d=2$), PR-AUC sụt sâu $-0{,}133$ (còn $0{,}179$). Với các biến thể khí hậu trên lát cắt val ngắn 2
-năm, cấu hình bỏ khí hậu đạt $0{,}319$ ($+0{,}008$ ở $h=1$) nhưng suy giảm ở $h=2$ ($0{,}172 \to 0{,}158$), phản ánh
-việc ở tầm ngắn 1 tháng các đặc trưng tự hồi quy dịch tễ chi phối áp đảo, còn tín hiệu khí hậu dễ gây phương sai nhẹ
-khi số onset ít. Khi thay đổi ngưỡng dịch $k_\sigma \in \{1{,}5; 2{,}0; 2{,}5\}$, chênh lệch \emph{lift}$^{*}$ rất ổn
-định ($-0{,}012$ đến $+0{,}003$), trong khi ngưỡng phân vị 75 làm tăng mạnh tỷ lệ dương nền nên PR-AUC đạt $0{,}740$
+Trên tập val Việt Nam 2005--2006 (chỉ gồm \textbf{35 onset}, tỷ lệ dương $3{,}4\%$ so với $9{,}1\%$ ở test),
+Bảng~\ref{tab:ablation} cho thấy độ trễ báo cáo $d$ là yếu tố nhạy nhất: nếu biết ca ngay cuối tháng ($d=0$), PR-AUC
+$h=1$ tăng $+0{,}085$ ($0{,}312 \to 0{,}396$); ngược lại nếu chậm 2 tháng ($d=2$), PR-AUC sụt sâu $-0{,}133$
+(còn $0{,}179$; kiểm định \code{paired\_bootstrap}: CI 95\% $[-0{,}235;\,-0{,}015]$).
+
+\textbf{Vai trò của đặc trưng khí hậu (chưa đủ bằng chứng kết luận).} Khi bỏ toàn bộ biến khí hậu, PR-AUC trên val
+đạt \textbf{0,319} ($h=1$), \textbf{0,158} ($h=2$) và \textbf{0,201} ($h=3$), so với cấu hình đầy đủ
+$0{,}312 / 0{,}172 / 0{,}139$. Như vậy, bỏ khí hậu cho điểm \emph{cao hơn} ở cả $h=1$ lẫn $h=3$ (đặc biệt $h=3$ chênh
+tới $+0{,}062$). Kiểm định \code{paired\_bootstrap} giữa cấu hình đầy đủ và bỏ khí hậu cho thấy CI 95\% của hiệu số
+đều chứa 0 ở cả ba tầm ($h=1$: $-0{,}008$ $[-0{,}090;\,0{,}067]$; $h=2$: $+0{,}013$ $[-0{,}042;\,0{,}080]$; $h=3$:
+$-0{,}062$ $[-0{,}130;\,0{,}008]$). Nói thẳng, ablation hiện tại \textbf{chưa chứng minh được} đặc trưng khí hậu
+làm tăng PR-AUC so với chỉ dùng lịch sử ca bệnh. Ngoài ra, tập val nhỏ bị dùng lặp lại cho dừng sớm, chọn nguồn,
+chọn trọng số và chọn ngưỡng; mức nhiễu nền thấy rõ khi hai cấu hình dùng cùng định nghĩa nhãn (``Đầy đủ'' và
+``$k_\sigma=2{,}0$'') lệch nhau $0{,}011$ ở $h=3$ ($0{,}139$ vs $0{,}150$), nên không nên diễn giải các chênh lệch
+cỡ $0{,}01$. Khi thay đổi ngưỡng dịch $k_\sigma \in \{1{,}5; 2{,}0; 2{,}5\}$, chênh lệch \emph{lift}$^{*}$ dao động
+trong $[-0{,}012;\,+0{,}003]$, còn ngưỡng phân vị 75 làm tăng mạnh tỷ lệ dương nền nên PR-AUC đạt $0{,}740$
 ($\Delta^{*} = +0{,}250$).
 
 Phân tích SHAP của T1 (nguồn~b, $h=1$) trên Hình~\ref{fig:shap-map}a cho thấy các đặc trưng đóng góp lớn nhất gồm
 ngưỡng mùa vụ và lịch sử ca gần nhất (\code{thr\_target} $1{,}593$, \code{z\_lag1} $1{,}180$, \code{z\_clim\_target}
-$0{,}443$, \code{z\_minus\_thr\_lag1} $0{,}317$, \code{z\_lag12} $0{,}129$), kết hợp trực tiếp với nhóm khí hậu và
-lịch mùa (\code{tmean\_lag0} $0{,}411$, \code{target\_month\_sin} $0{,}385$, \code{tmin\_lag0} $0{,}131$,
-\code{max\_dry\_spell\_lag2} $0{,}102$, \code{tmin\_anom\_lag0} $0{,}100$). Cơ chế này phù hợp dịch tễ học SXH: nhiệt
-độ ấm và dị thường nhiệt độ tối thiểu thúc đẩy vòng đời muỗi \emph{Aedes}, còn chuỗi ngày khô kéo dài trước 2 tháng
-liên quan đến thói quen tích trữ nước sinh hoạt tạo ổ bọ gậy. Hình~\ref{fig:shap-map}b minh họa bản đồ nguy cơ của
-\textbf{T1 (nguồn c)} tại tháng 09/2010 (tháng có nhiều tỉnh vượt ngưỡng nhất trong tập test: 17/63 tỉnh có số liệu,
-khoanh viền đen), tập trung xác suất cảnh báo cao ở Nam Bộ và duyên hải miền Trung.
+$0{,}443$, \code{z\_minus\_thr\_lag1} $0{,}317$, \code{z\_lag12} $0{,}129$), đi kèm một số biến khí hậu và lịch mùa
+(\code{tmean\_lag0} $0{,}411$, \code{target\_month\_sin} $0{,}385$, \code{tmin\_lag0} $0{,}131$,
+\code{max\_dry\_spell\_lag2} $0{,}102$, \code{tmin\_anom\_lag0} $0{,}100$). Cần lưu ý rằng SHAP chỉ mô tả mô hình
+\emph{đang sử dụng} các biến đó khi tách nhánh, không chứng minh việc thêm khí hậu giúp cải thiện hiệu năng ngoài
+mẫu. Hình~\ref{fig:shap-map}b minh họa bản đồ nguy cơ của \textbf{T1 (nguồn c)} tại tháng 09/2010 (tháng có nhiều
+tỉnh vượt ngưỡng nhất trong tập test: 17/63 tỉnh có số liệu, khoanh viền đen), tập trung xác suất cảnh báo cao ở Nam Bộ
+và duyên hải miền Trung.
 
 \subsection{RQ3: hiệu năng hệ thống}
 
@@ -305,7 +334,7 @@ khoanh viền đen), tập trung xác suất cảnh báo cao ở Nam Bộ và du
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}l L c r r r@{}}
 \toprule
-\textbf{Thí nghiệm} & \textbf{Cấu hình} & \textbf{Worker} & \textbf{Thời gian (s)} & \textbf{Speedup} & \textbf{Hiệu suất} \\
+\textbf{Thí nghiệm} & \textbf{Cấu hình} & \textbf{Luồng (\code{local[N]})} & \textbf{Thời gian (s)} & \textbf{Speedup} & \textbf{Hiệu suất} \\
 \midrule
 \tabrows{tab_sys}{%
 S1 CSV $\to$ Parquet & 1993--2024 & 1 / 2 / 4 & \tbd & \tbd & \tbd \\
@@ -336,30 +365,139 @@ S4 kho đặc trưng & toàn bộ đơn vị & 1 / 2 / 4 & \tbd & \tbd & \tbd \\
 \begin{figure}[H]
 \centering
 \figslot[0.7\textwidth]{fig_scaling.pdf}{Speedup S1/S3/S4}
-\caption{Speedup theo số worker của S1, S3, S4; đường chấm là speedup lý tưởng.}
+\caption{Speedup theo số luồng (\code{local[N]}) của S1, S3, S4; đường chấm là speedup lý tưởng.}
 \label{fig:scaling}
 \end{figure}
 
-Kết quả hệ thống trên Bảng~\ref{tab:sys}, Bảng~\ref{tab:stream} và Hình~\ref{fig:scaling} trả lời rõ RQ3:
+Cấu hình máy đo (chạy cục bộ một máy, không phải cụm nhiều nút): \textbf{AMD Ryzen 7 5700U} (8 nhân/16 luồng),
+\textbf{37\,GiB RAM}, ổ cứng \textbf{NVMe SSD}, Linux x86\_64, Apache Spark 3.5 (\code{local[1/2/4]},
+\code{driver\_memory=6g}, \code{shuffle\_partitions=64}). Phép đo S2 lặp 3 lần (báo trung vị); S1, S3 và S4 chỉ đo
+\emph{một lần} mỗi mức luồng. Kết quả trên Bảng~\ref{tab:sys}, Bảng~\ref{tab:stream} và Hình~\ref{fig:scaling}:
 \begin{itemize}
-  \item \textbf{Lưu trữ và truy vấn (S1, S2):} Nén 10 năm GHCN toàn cầu 2001--2010 ($13{,}67$\,GB CSV) sang Parquet phân
-        vùng \code{(year, country)} giảm dung lượng xuống còn $0{,}683$\,GB (gấp $\sim 20{,}0\times$). Ở 4 worker,
-        thời gian quét dữ liệu Việt Nam giảm từ $79{,}0$\,s (CSV) xuống $12{,}3$\,s (Parquet, nhanh hơn $6{,}4\times$)
-        và còn \textbf{4,3\,s} khi bật \emph{partition pruning} (nhanh hơn \textbf{18,4$\times$} so với CSV).
-  \item \textbf{Mở rộng 1$\to$4 worker (S1, S3, S4):} Các tác vụ nặng tính toán/I/O đạt mức tăng tốc tốt: S1 đạt
-        speedup $3{,}11\times$ ($773{,}3\text{\,s} \to 248{,}9\text{\,s}$, hiệu suất $0{,}78$), S4 xây kho đặc trưng
-        $1.030.578$ dòng đạt speedup $2{,}61\times$ ($123{,}8\text{\,s} \to 47{,}4\text{\,s}$, hiệu suất $0{,}65$), và
+  \item \textbf{Lưu trữ và truy vấn (S1, S2):} Xử lý 10 năm GHCN toàn cầu 2001--2010 ($13{,}67$\,GB CSV) — bao gồm
+        lọc giữ 4 biến (\code{TMAX}, \code{TMIN}, \code{TAVG}, \code{PRCP}), loại bản ghi lỗi có \code{Q\_FLAG}, bỏ
+        cột cờ không dùng và chuyển sang Parquet phân vùng \code{(year, country)} — giúp giảm dung lượng xuống còn
+        $0{,}683$\,GB (giảm $\sim 20{,}0\times$). Ở 4 luồng, thời gian quét dữ liệu Việt Nam giảm từ $79{,}0$\,s (CSV)
+        xuống $12{,}3$\,s (Parquet, nhanh hơn $6{,}4\times$) và còn \textbf{4,3\,s} khi bật \emph{partition pruning}
+        (nhanh hơn \textbf{18,4$\times$} so với CSV).
+  \item \textbf{Mở rộng 1$\to$4 luồng (S1, S3, S4):} Các tác vụ nặng tính toán/I/O đạt speedup khá: S1 đạt
+        $3{,}11\times$ ($773{,}3\text{\,s} \to 248{,}9\text{\,s}$, hiệu suất $0{,}78$), S4 xây kho đặc trưng
+        $1.030.578$ dòng đạt $2{,}61\times$ ($123{,}8\text{\,s} \to 47{,}4\text{\,s}$, hiệu suất $0{,}65$), và
         tổng hợp khí hậu S3 (\code{climate join broadcast}) đạt $2{,}21\times$ ($119{,}1\text{\,s} \to 53{,}9\text{\,s}$).
-        Riêng phép join danh mục trạm--tỉnh (\code{join broadcast} vs \code{join shuffle}) có bảng trạm/tâm đơn vị
-        nhỏ ($16.959$ cặp) nên thời gian cố định quanh $6{,}7$--$7{,}4$\,s do chi phí khởi tạo tác vụ và broadcast/shuffle
-        lấn át. Speedup dưới mức lý tưởng $4{,}00\times$ ở S1/S3/S4 chủ yếu do nghẽn I/O đĩa NVMe đơn máy, shuffle theo
-        \code{unit\_id} và chi phí tuần tự hóa Arrow giữa JVM và worker Python trong \code{applyInPandas}.
-  \item \textbf{Streaming Kafka (S5, mô hình T1 nguồn c):} Ở tốc độ $200$\,msg/s, Spark theo kịp hoàn toàn
-        ($208{,}1$\,msg/s, $\text{p50}=3{,}6$\,s, $\text{p95}=6{,}0$\,s, lag tối đa $7{,}8$\,s, đủ $9.216$ cảnh báo).
-        Khi tăng tải lên $1.000$ và $5.000$\,msg/s (khuếch đại $\times 5$, $76.800$ thông điệp), thông lượng xử lý
-        tăng theo kích thước micro-batch lên $495{,}5$ và chạm trần \textbf{1.188,6\,msg/s} (đủ $46.080$ cảnh báo),
-        còn độ trễ p50/p95 tăng lên $6{,}9/11{,}4$\,s và $23{,}0/39{,}6$\,s (lag tối đa $48{,}1$\,s). Điểm nghẽn nằm ở
-        chu kỳ trigger $2$\,s, việc tính lại lịch sử và chấm LightGBM từng dòng trong \code{applyInPandasWithState} cùng
-        ghi song song Parquet và Kafka; tuy vậy mức $>1.180$\,msg/s hoàn toàn dư cho bài toán giám sát dịch cấp
-        tháng/tuần thực tế.
+        Phép join danh mục trạm--tỉnh (\code{join broadcast} vs \code{join shuffle}) có bảng quá nhỏ ($16.959$ cặp)
+        nên hai cách ngang nhau quanh $6{,}7$--$7{,}4$\,s; đối chứng thực chất ở bảng lớn
+        (\code{climate\_monthly --join shuffle}) đã có cờ hỗ trợ trong mã nhưng \emph{chưa được đo}. Speedup dưới mức
+        lý tưởng $4{,}00\times$ chủ yếu do nghẽn I/O đĩa NVMe đơn máy, shuffle theo \code{unit\_id} và chi phí tuần tự
+        hóa Arrow giữa JVM và Python trong \code{applyInPandas}.
+  \item \textbf{Streaming Kafka (S5, mô hình T1 nguồn c):} Spark chỉ \textbf{theo kịp hoàn toàn ở mức $200$\,msg/s}
+        (đạt $208{,}1$\,msg/s, $\text{p50}=3{,}6$\,s, $\text{p95}=6{,}0$\,s, lag tối đa $7{,}8$\,s, đủ $9.216$ cảnh báo).
+        Khi tăng tốc độ phát lên $1.000$\,msg/s và $5.000$\,msg/s (khuếch đại $\times 5$, $76.800$ thông điệp), hệ thống
+        không theo kịp tải đầu vào mà tích tụ backlog: thông lượng xử lý thực tế chỉ đạt $495{,}5$\,msg/s ở mục tiêu
+        $1.000$ và chạm trần \textbf{1.188,6\,msg/s} ở mục tiêu $5.000$ (đủ $46.080$ cảnh báo sau khi kéo dài thời
+        gian chờ rút batch), trong khi độ trễ p50/p95 tăng lên $6{,}9/11{,}4$\,s và $23{,}0/39{,}6$\,s (lag tối đa
+        $48{,}1$\,s). Lưu ý \code{latency\_ms} đo tới lúc chấm điểm xong trong \code{applyInPandasWithState}, trước
+        khi ghi sink.
 \end{itemize}
+
+\subsection{Đối chiếu với các hệ thống cảnh báo thực tế}
+\label{sec:extbench}
+
+Để định vị hiệu quả thực tế của \textbf{DengueAlert} ngoài các baseline nội bộ (B0--B2), nhóm đối chiếu hai mô hình
+chính (\textbf{T1 tinh chỉnh nguồn c} và \textbf{T2 gộp $w=1$ nguồn a}) với các hệ thống cảnh báo sớm SXH đã công bố
+hoặc đang vận hành của các tổ chức nghiên cứu và y tế công cộng quốc tế.
+
+\paragraph{Quy đổi chỉ số cấp tháng và Brier Skill Score.}
+Các hệ thống quốc tế thường đánh giá cảnh báo theo từng tháng/tuần vượt ngưỡng và báo cáo ROC-AUC, Brier Score
+(hoặc Brier Skill Score, $\mathrm{BSS} = 1 - \mathrm{BS}/\mathrm{BS}_{B0}$), cùng Sensitivity, Specificity, PPV và
+Accuracy tại ngưỡng cân bằng Youden ($\tau_{\text{Youden}}$). Để đối chiếu trên cùng hệ quy chiếu mà không huấn
+luyện lại mô hình, Bảng~\ref{tab:monthly_bench} quy đổi các chỉ số cấp tháng tại tầm $h=1$ và BSS trực tiếp từ tập
+dự đoán test Việt Nam 2007--2010 của M1, T1 và T2.
+
+\begin{table}[H]
+\centering
+\caption[Chỉ số phân loại cấp tháng và BSS trên tập test Việt Nam]{Chỉ số phân loại cấp tháng ($h=1$) và Brier Skill Score so với B0 trên tập test Việt Nam 2007--2010 (\code{tables/tab\_monthly\_bench.tex}). Ngưỡng $\tau_{F1}$ và $\tau_{\text{Youden}}$ được chốt trên tập val 2005--2006.}
+\label{tab:monthly_bench}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L c c c cccc@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Ngưỡng} & \textbf{ROC-AUC} & \textbf{BSS} ($h{=}1$ / TB) & \textbf{Sens} & \textbf{Spec} & \textbf{PPV} & \textbf{Acc} \\
+\midrule
+\tabrows{tab_monthly_bench}{%
+M1 LightGBM & $\tau_{F1}$ / $\tau_{\text{Youden}}$ & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Khi dùng ngưỡng tối ưu F1 ($\tau_{F1}$), T1 đạt $\mathrm{FAR} = 5{,}1\%$ ($\mathrm{Spec}=94{,}9\%$) và Accuracy
+$91{,}1\%$ --- tuy nhiên cần nhấn mạnh rằng với tỷ lệ dương $9{,}1\%$, bộ phân loại hằng ``không bao giờ báo dịch'' đã
+đạt Accuracy \textbf{90,9\%}, nên Accuracy không phản ánh tốt năng lực phát hiện dịch. Khi chuyển sang ngưỡng cân bằng
+$\tau_{\text{Youden}}$ (vẫn chọn trên val), độ nhạy phát hiện tháng vượt ngưỡng tại $h=1$ tăng lên \textbf{86,9\%} ở
+T1 ($\text{Spec}=76{,}0\%$, $\text{Acc}=77{,}0\%$) và \textbf{88,4\%} ở T2 ($\text{Spec}=76{,}2\%$,
+$\text{Acc}=77{,}3\%$), song \textbf{PPV chỉ đạt 26,5\% (T1) và 27,0\% (T2)} --- tức cứ khoảng 4 cảnh báo thì có 3 là
+cảnh báo sai. Lưu ý định nghĩa $\mathrm{FAR} = 1 - \mathrm{Specificity}$ đã được kiểm tra khớp với bài Lowe và
+cs.~(2018)~\cite{lowe2018barbados} (mục \emph{Model evaluation}). Về hiệu chuẩn xác suất, T1 và T2 đạt $\mathrm{BSS}$
+trung bình 3 tầm lần lượt là $+0{,}247$ và $+0{,}294$ (riêng $h=1$ đạt $+0{,}340$ và $+0{,}390$). Phần quy đổi này
+được bổ sung ngày 16/12/2026 (sau khi mở test ngày 10/12/2026, không huấn luyện lại mô hình và vẫn giữ nguyên ngưỡng
+chọn trên val; đã ghi vào \code{outputs/budget.md}).
+
+\paragraph{Đối chiếu định lượng với các tổ chức quốc tế.}
+Bảng~\ref{tab:ext_bench} đặt hai mô hình chính của DengueAlert cạnh kết quả công bố của bốn hệ thống tiêu biểu:
+\textbf{D-MOSS} tại Việt Nam (bản hồi cứu~\cite{colongonzalez2021vietnam} và bản đánh giá vận hành tiến cứu
+2026~\cite{campbell2026dmoss}), \textbf{E-DENGUE} tại Đồng bằng sông Cửu Long~\cite{areed2026edengue},
+\textbf{WHO-TDR EWARS-R}~\cite{hussain2018ewars,cardenas2022ewars}, và mô hình Bayesian--DLNM của \textbf{LSHTM /
+CARPHA}~\cite{lowe2018barbados,lowe2016brazil}.
+
+\begin{table}[H]
+\centering
+\caption[Đối chiếu hiệu quả của DengueAlert với các hệ thống cảnh báo thực tế]{Đối chiếu định vị giữa mô hình chính của DengueAlert (T1, T2) và các hệ thống cảnh báo SXH đã công bố.}
+\label{tab:ext_bench}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.75cm} >{\raggedright\arraybackslash}p{2.45cm} >{\raggedright\arraybackslash}p{2.25cm} L >{\raggedright\arraybackslash}p{2.55cm}@{}}
+\toprule
+\textbf{Hệ thống / Tổ chức} & \textbf{Phạm vi \& Giai đoạn} & \textbf{Phương pháp \& Ngưỡng} & \textbf{Chỉ số công bố chính} & \textbf{Triển khai \& Dữ liệu} \\
+\midrule
+\textbf{D-MOSS (Hồi cứu)} --- HR Wallingford, LSHTM, WHO, Bộ Y tế VN~\cite{colongonzalez2021vietnam} & 63 tỉnh VN, tháng 2007--2016 ($h=1..6$) & Superensemble + vệ tinh + GloSea5; $\mu+2\sigma$ \& p95 & Hit rate: $68\%$ ($\mu+2\sigma$) / $70\%$ (p95) vs baseline $54{,}5\%$; Correct: $73{,}0\%$ / $72{,}5\%$; Relative Value $>0$ ở $76\%$ tỉnh & Vệ tinh + GloSea5 + số liệu giám sát Bộ Y tế \\
+\textbf{D-MOSS (Vận hành)} --- LSHTM, NIHE, Pasteur VN~\cite{campbell2026dmoss} & 63 tỉnh VN, tiến cứu sau 06/2019 ($h=1..6$) & Đánh giá vận hành theo 4 kịch bản quyết định & ROC-AUC: $0{,}586$--$0{,}851$ (cảnh báo sớm $>0{,}80$); Brier: $0{,}161$--$0{,}383$ (chính $<0{,}20$); Acc đỉnh: $0{,}83$--$0{,}94$ & Hệ thống vận hành quốc gia thời gian thực \\
+\textbf{E-DENGUE (ĐBSCL)} --- OUCRU, Oxford, Yale, CDC ĐBSCL~\cite{areed2026edengue} & Cấp huyện ĐBSCL VN, $h=3$ tháng & Ensemble 57 mô hình theo Brier; ngưỡng p95 & Tại $h=3$: Sens $66{,}3\%$ (bản cũ $43{,}4\%$), Spec $89{,}1\%$, Acc $87\%$ & Dữ liệu cấp huyện + khí hậu địa phương \\
+\textbf{WHO-TDR EWARS-R} --- WHO \& Bộ Y tế 4 nước~\cite{hussain2018ewars,cardenas2022ewars} & 30 huyện BRA, MYS, MEX, COL (tuần) & Logistic trên chỉ báo khí hậu + dịch tễ; $z=1{,}0$--$1{,}5\sigma$, ngưỡng $0{,}08$--$0{,}20$ & Sens $50$--$100\%$, PPV $40$--$88\%$ (BRA $83$--$99\%$/$40$--$88\%$; MYS $50$--$99\%$/$71$--$80\%$; MEX $74$--$100\%$/$50$--$83\%$; COL $92\%$/$68\%$); lead $3$--$5$ tuần & R/Excel cục bộ ($\sim 30$\,s/huyện); thiếu luồng khí tượng tự động \\
+\textbf{LSHTM / CARPHA} (Lowe và cs.)~\cite{lowe2018barbados,lowe2016brazil} & Barbados (99--16, p75) \& Brazil (2014) & Bayesian hierarchical + DLNM & Barbados: ROC-AUC $0{,}90$, Hit $90\%$, FAR $31\%$, Correct $86\%$; Brazil: Hit $57\%$ vs null $33\%$ & Mô hình thống kê khí hậu theo mùa \\
+\midrule
+\textbf{DengueAlert (T1 / T2)} --- \textbf{Đồ án} & 64 tỉnh VN, hồi cứu 2007--2010 ($h=1..3$, $d=1$) & LightGBM + chuyển giao (c / a); $\mu+2\sigma$ ($c_{\min}=10$, dương $9{,}1\%$) & ROC-AUC $h=1$: $0{,}891$ / $0{,}908$ (TB $0{,}841$ / $0{,}864$); Brier TB $0{,}066$ / $0{,}062$ (BSS $+0{,}247$ / $+0{,}294$); tại $\tau_{\text{Youden}}$: Hit $86{,}9\%$ / $88{,}4\%$, PPV $26{,}5\%$ / $27{,}0\%$; onset $48{,}7\%$ / $53{,}8\%$ (T1: $51{,}3\%$ lỡ, $11{,}1\%$ $h{=}1$, $11{,}1\%$ $h{=}2$, $26{,}5\%$ $h{=}3$) & 100\% dữ liệu mở; Spark/Kafka ($20\times$ giảm dung lượng sau lọc + Parquet, $208{,}1$ msg/s ổn định, trần $1.188{,}6$\,msg/s) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Về mặt hiệu năng dự báo, khả năng phân biệt của DengueAlert (\textbf{ROC-AUC trung bình 0,841--0,864}; riêng $h=1$ đạt
+\textbf{0,891--0,908}) nằm cùng cỡ với vùng hiệu năng cảnh báo sớm của D-MOSS vận hành ($>0{,}80$ đến $0{,}851$~\cite{campbell2026dmoss})
+và mô hình Bayesian--DLNM tại Barbados ($0{,}90$~\cite{lowe2018barbados}). Tại ngưỡng $\tau_{\text{Youden}}$, độ nhạy
+tháng vượt ngưỡng ($86{,}9$--$88{,}4\%$) đi kèm đánh đổi báo sai cao ($\text{PPV}=26{,}5$--$27{,}0\%$). Về thời gian
+báo trước, không thể so trực tiếp con số trung bình $1{,}13$ tháng của T1 với cửa sổ $3$--$5$ tuần của
+WHO-TDR EWARS~\cite{cardenas2022ewars}, do gốc dự báo của đồ án đặt ở cuối tháng $t$ (báo ở $h=1$ sát đầu tháng
+dịch, chỉ $37{,}6\%$ onset của T1 được báo trước ở $h\in\{2,3\}$ tức tối thiểu $\sim 1$ tháng trước đầu tháng dịch)
+và EWARS vận hành trên chuỗi tuần.
+
+\begin{warnbox}
+\textbf{Điều kiện đối chiếu và tính không so sánh tuyệt đối 1--1.}
+Bảng~\ref{tab:ext_bench} nhằm \emph{định vị bối cảnh} thay vì khẳng định hơn thua tuyệt đối, do khác biệt ở bốn điểm:
+(i)~\textbf{giai đoạn}: DengueAlert đánh giá hồi cứu giai đoạn 2007--2010 (giới hạn OpenDengue), trong khi D-MOSS~\cite{campbell2026dmoss}
+và E-DENGUE~\cite{areed2026edengue} đánh giá trên dữ liệu sau 2016/2019;
+(ii)~\textbf{định nghĩa sự kiện}: EWARS và D-MOSS tính độ nhạy trên mọi tuần/tháng vượt ngưỡng, còn chỉ số \emph{onset}
+($48{,}7$--$53{,}8\%$) của đồ án chỉ tính riêng tháng khởi phát đầu tiên của mỗi đợt dịch;
+(iii)~\textbf{ngưỡng dịch}: đồ án dùng $\mu+2\sigma$ (tỷ lệ dương $9{,}1\%$) và tối ưu F1 (giữ $\mathrm{FAR}=5{,}1\%$),
+ngặt hơn ngưỡng $z=1{,}0$--$1{,}5\sigma$ của EWARS hay phân vị 75 (p75, dương $\sim 25\%$) của Lowe;
+(iv)~\textbf{nguồn đầu vào}: D-MOSS sử dụng dự báo khí hậu theo mùa GloSea5 và ảnh vệ tinh, còn EWARS tại Mexico dùng
+thêm bẫy muỗi ovitrap và số liệu bệnh viện hằng tuần.
+\end{warnbox}
+
+\paragraph{Đối chiếu góc độ kỹ thuật dữ liệu lớn và vận hành.}
+Nếu các hệ thống tổ chức chứng minh được giá trị dịch tễ khi có hạ tầng giám sát nội bộ, thì đóng góp kỹ thuật riêng của
+\textbf{DengueAlert} nằm ở khả năng \emph{tự động hóa đầu--cuối trên dữ liệu mở quy mô lớn}. Chính báo cáo đánh giá
+EWARS-R của WHO~\cite{hussain2018ewars} chỉ ra rào cản vận hành lớn nhất là các đơn vị y tế địa phương phải nhập
+bảng tính Excel/R cục bộ ($\sim 30$\,s cho từng huyện) và thiếu kênh tự động cập nhật dữ liệu khí tượng kịp thời. Tương
+tự, D-MOSS phụ thuộc nguồn dữ liệu vệ tinh, GloSea5 và hệ thống báo cáo riêng của Bộ Y tế. Ngược lại, DengueAlert
+chứng minh một pipeline mở hoàn toàn trên Apache Spark và Kafka có thể chuẩn hóa và ghép khí hậu tự động cho $1.987$ đơn
+vị hành chính toàn cầu (giảm dung lượng GHCN $20\times$ sau lọc và chuyển Parquet, truy vấn nhanh $18{,}4\times$, streaming
+theo kịp $200$\,msg/s và đạt trần $1.188{,}6$\,msg/s), sẵn sàng kết nối ngay khi có luồng báo cáo ca bệnh cập nhật.

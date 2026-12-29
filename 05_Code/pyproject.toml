@@ -26,6 +26,7 @@ spark = ["pyspark==3.5.*"]
 stream = ["pyspark==3.5.*", "kafka-python>=2.0.2"]
 dashboard = ["streamlit>=1.33", "plotly>=5.20"]
 gru = ["torch>=2.2"]
+slides = ["python-pptx>=0.6.23", "Pillow>=10.0"]
 dev = ["pytest>=8"]
 all = ["pyspark==3.5.*", "kafka-python>=2.0.2", "streamlit>=1.33", "plotly>=5.20", "pytest>=8"]
 

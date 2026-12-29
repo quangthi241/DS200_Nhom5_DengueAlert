@@ -154,19 +154,21 @@ $t$; nhãn là trạng thái vượt ngưỡng ở tháng $t+h$.}
 tên geoBoundaries sau khi bỏ dấu (\code{unidecode}) bằng so khớp mờ (\code{rapidfuzz}, ngưỡng điểm 90). Các cặp
 không khớp được sửa tay trong \code{configs/name\_crosswalk.csv}. Tỷ lệ ghép được báo trong E0.
 
-\paragraph{Nội suy IDW.} Với đơn vị $u$ và ngày $\tau$, gọi $\mathcal{S}_{u,\tau}$ là tối đa $k=3$ trạm GHCN gần
-nhất trong bán kính $R=150$\,km có quan trắc biến $v$ ngày đó. Khoảng cách $\delta_{u,s}$ tính bằng công thức
-haversine. Giá trị nội suy:
+\paragraph{Nội suy IDW.} Để giảm chi phí join và ổn định thống kê (đặc tả mục~12), nội suy IDW được áp trên
+\textbf{giá trị tháng của từng trạm}. Trước hết, quan trắc ngày hợp lệ của mỗi trạm được gộp thành tháng: trung
+bình \code{tmean}, \code{tmax}, \code{tmin}; tổng \code{prcp\_sum}; số ngày mưa $\ge 1$\,mm (\code{rain\_days});
+chuỗi ngày khô dài nhất (\code{max\_dry\_spell}); chỉ giữ các trạm--tháng có tỷ lệ ngày có số liệu $\ge 50\%$.
+Với đơn vị $u$ và tháng $m$, gọi $\mathcal{S}_{u,m}$ là tối đa $k=3$ trạm GHCN gần nhất trong bán kính
+$R=150$\,km đạt điều kiện độ phủ tháng đó. Khoảng cách $\delta_{u,s}$ tính bằng công thức haversine. Giá trị nội suy:
 \begin{equation}
 \label{eq:idw}
-\hat{x}^{(v)}_{u,\tau} = \frac{\sum_{s\in\mathcal{S}_{u,\tau}} w_{u,s}\, x^{(v)}_{s,\tau}}{\sum_{s\in\mathcal{S}_{u,\tau}} w_{u,s}},
+\hat{x}^{(v)}_{u,m} = \frac{\sum_{s\in\mathcal{S}_{u,m}} w_{u,s}\, x^{(v)}_{s,m}}{\sum_{s\in\mathcal{S}_{u,m}} w_{u,s}},
 \qquad w_{u,s} = \frac{1}{\max(\delta_{u,s},\,1\,\text{km})^{2}}.
 \end{equation}
-Giá trị ngày được gộp thành tháng: trung bình \code{tmean}, \code{tmax}, \code{tmin}; tổng \code{prcp\_sum}; số
-ngày mưa $\ge 1$\,mm (\code{rain\_days}); chuỗi ngày khô dài nhất (\code{max\_dry\_spell}). Chỉ số
-\code{climate\_coverage} là tỷ lệ ngày trong tháng có ít nhất một trạm. Với nước đích, nếu không có trạm trong bán
-kính hoặc \code{climate\_coverage} $< 0{,}6$, giá trị được bù bằng NASA POWER tại tâm đơn vị và cờ
-\code{climate\_source} ghi rõ nguồn. POWER cũng cung cấp độ ẩm tương đối \code{rh\_mean}, biến mà GHCN không có.
+Chỉ số \code{climate\_coverage} là trung bình độ phủ tháng của các trạm dùng trong nội suy. Với nước đích, NASA
+POWER được ghép theo kiểu \emph{outer join} để \textbf{bù những tháng hoặc biến bị thiếu hoàn toàn} (\code{NaN})
+từ GHCN và cung cấp biến độ ẩm tương đối \code{rh\_mean} mà GHCN không có; cờ \code{climate\_source} ghi rõ nguồn
+(\code{ghcn}, \code{power} hoặc \code{ghcn+power}).
 
 \paragraph{Hiện thực Spark.} Bảng ánh xạ trạm $\to$ đơn vị (vài chục nghìn dòng) được tính một lần bằng
 cross-join có lọc theo hộp bao (bounding box) rồi tính haversine. Sau đó bảng này được \emph{broadcast} khi ghép
@@ -176,8 +178,10 @@ với bảng quan trắc ngày (hàng trăm triệu dòng). Thí nghiệm S3 so 
 \label{sec:features}
 
 Mỗi dòng của kho đặc trưng là một cặp (đơn vị, gốc $t$). Kho được lưu Parquet, phân vùng theo \code{country} và
-\code{horizon}, tính bằng hàm cửa sổ Spark (\code{lag}, trung bình trượt) theo \code{unit\_id} và sắp theo thời
-gian.
+\code{horizon}. Trong job Spark (\code{jobs/build\_features.py}), dữ liệu được phân vùng lại theo \code{unit\_id} và
+gọi \code{groupBy("unit\_id").applyInPandas} bọc trực tiếp hai hàm pandas \code{compute\_labels} và
+\code{build\_unit\_features}. Cách này đảm bảo một logic duy nhất được dùng chung giữa đường chạy pandas, Spark
+batch và streaming, có kiểm thử xác nhận kết quả khớp nhau.
 
 \begin{table}[H]
 \centering
@@ -215,7 +219,7 @@ cần cho học chuyển giao.
 \midrule
 B0 & Climatology: $P(e{=}1)$ = tần suất vượt ngưỡng cùng tháng lịch của đơn vị trong train & đích & baseline mùa vụ \\
 B1 & Persistence: dự báo = \code{exceed\_lag\{d\}} & --- & \\
-B2 & Hồi quy logistic L2 (Spark MLlib) & đích & đặc trưng chuẩn hóa \\
+B2 & Hồi quy logistic L2 (scikit-learn) & đích & đặc trưng chuẩn hóa; có hàm minh họa Spark MLlib (\code{fit\_predict\_logreg\_spark}) \\
 M1 & LightGBM~\cite{ke2017lightgbm} / Spark \code{GBTClassifier} & đích & mô hình chính \\
 M2 & GRU, cửa sổ 12 tháng (PyTorch) & đích & \emph{tùy chọn} \\
 T0 & M1 huấn luyện trên nguồn, dùng \emph{zero-shot} trên đích & nguồn & \\
@@ -226,8 +230,9 @@ T2 & M1 \emph{gộp} nguồn + đích, trọng số mẫu đích $w\in\{1,5,10\}
 \end{table}
 
 \paragraph{Học chuyển giao.} Ba tập nguồn được so sánh: (a) chỉ Mỹ Latinh (Brazil, Colombia, Mexico, Peru); (b) Mỹ
-Latinh + Thái Lan + Đài Loan; (c) chỉ châu Á (Thái Lan, Đài Loan). T1 khởi tạo từ mô hình nguồn rồi thêm cây
-bằng dữ liệu đích, với learning rate bằng một nửa và số vòng chọn bằng early stopping trên val của đích.
+Latinh + Thái Lan + Đài Loan; (c) chỉ châu Á (Thái Lan, Đài Loan; trên thực tế sau khi lọc đơn vị nguồn, Đài Loan
+không còn đơn vị nào nên nhóm~(c) chỉ gồm Thái Lan). T1 khởi tạo từ mô hình nguồn rồi thêm cây bằng dữ liệu đích,
+với learning rate bằng một nửa và số vòng chọn bằng early stopping trên val của đích.
 
 \paragraph{Đường cong hiệu quả dữ liệu.} Để trả lời phần thứ hai của RQ2, M1 (chỉ dữ liệu đích) và T1 được huấn
 luyện với $k \in \{1,2,3,5,8\}$ năm train gần nhất của đích (cửa sổ kết thúc năm 2004). Điểm giao nhau của hai
@@ -248,7 +253,12 @@ tìm tầm dự báo dài nhất mà tại gốc $t_0-h$ mô hình đã cảnh b
 \mathrm{LT}(u,t_0) = \max\{\, h \in \{1,2,3\} : p_{u,\,t_0-h,\,h} \ge \tau_h \,\}, \qquad \mathrm{LT}=0 \text{ nếu tập rỗng.}
 \end{equation}
 Lead time trung bình là trung bình của $\mathrm{LT}$ trên mọi khởi phát; tỷ lệ phát hiện là tỷ lệ khởi phát có
-$\mathrm{LT}\ge 1$. Cảnh báo sai mỗi unit-năm bằng số dự báo dương sai ($p\ge\tau_h$, $y=0$) chia cho số unit-năm.
+$\mathrm{LT}\ge 1$. Lưu ý rằng gốc dự báo $t$ là \emph{cuối} tháng $t$: cảnh báo phát ở tầm $h$ được phát ra trước
+\emph{đầu} tháng dịch $t+h$ khoảng $h-1$ tháng (cảnh báo ở $h=1$ sát đầu tháng dịch, $h=2$ trước $\sim 1$ tháng,
+$h=3$ trước $\sim 2$ tháng). Vì vậy báo cáo trình bày đầy đủ phân bố $\mathrm{LT}\in\{0,1,2,3\}$ thay vì chỉ nhìn
+con số trung bình. Cảnh báo sai mỗi unit-năm được báo cáo trên cả hai cơ sở: (i) chỉ ở tầm $h=1$
+(\code{false\_alarms\_per\_unit\_year}) và (ii) hợp cả 3 tầm $h\in\{1,2,3\}$ — số cặp (đơn vị, tháng đích) không
+vượt ngưỡng ($y=0$) mà có ít nhất một tầm $h$ phát cảnh báo — cùng cơ sở với tỷ lệ phát hiện.
 
 \begin{algorithm}[H]
 \caption{Gán nhãn vượt ngưỡng và tính lead time trên tập test}
@@ -277,9 +287,11 @@ $L \leftarrow [\,]$\;
 \label{sec:streaming}
 
 Producer Kafka đọc chuỗi theo thứ tự thời gian và phát hai topic: \code{dengue.reports} (một thông điệp cho mỗi
-cặp đơn vị--tháng, phát sau $d$ tháng mô phỏng) và \code{climate.daily} (quan trắc ngày của các trạm liên quan).
+cặp đơn vị--tháng, phát sau $d$ tháng mô phỏng) và \code{climate.daily} (tên topic cấu hình giữ nguyên, nhưng mỗi
+bản tin chứa \textbf{khí hậu tổng hợp theo tháng} của đơn vị đó, khớp với đặc tả IDW theo tháng ở mục~12).
 Một ``tháng mô phỏng'' tương ứng với một khoảng thời gian thật cấu hình được, và hệ số khuếch đại $N$ cho phép
-phát lại chuỗi tuần của Brazil nhiều lần để đo tải. Spark Structured Streaming đọc hai topic, cập nhật trạng thái
+phát lại chuỗi dữ liệu nhiều lần để đo tải. Spark Structured Streaming đọc hai topic, cập nhật trạng thái
 đặc trưng theo \code{unit\_id} (\code{applyInPandasWithState}), chấm điểm bằng mô hình T1 đã lưu và ghi cảnh báo
-($p\ge\tau_h$) ra topic \code{dengue.alerts} cùng sink Parquet cho dashboard. Độ trễ đầu--cuối được đo bằng hiệu
-giữa dấu thời gian ghi vào sink và dấu thời gian producer đính trong thông điệp.
+($p\ge\tau_h$) ra topic \code{dengue.alerts} cùng sink Parquet cho dashboard. Độ trễ đầu--cuối trong log được đo
+bằng hiệu giữa dấu thời gian \textbf{chấm điểm xong trong \code{applyInPandasWithState}} (\code{scored\_ts}, trước
+khi ghi sink) và dấu thời gian producer đính trong thông điệp (\code{sent\_ts}).

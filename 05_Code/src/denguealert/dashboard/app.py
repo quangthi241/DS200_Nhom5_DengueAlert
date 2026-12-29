@@ -97,11 +97,18 @@ with tab_live:
     ap = path(cfg, "outputs", "stream", "alerts")
     if ap.exists():
         al = pd.read_parquet(ap).sort_values("scored_ts", ascending=False)
+        if "run_tag" in al.columns and al["run_tag"].notna().any():
+            tags = sorted(al["run_tag"].dropna().astype(str).unique())
+            sel_tag = st.selectbox("Lần chạy (run_tag)", tags)
+            al = al[al["run_tag"].astype(str) == sel_tag]
+        hide_amp = st.checkbox("Ẩn đơn vị nhân bản đo tải (#k)", value=True)
+        if hide_amp and "unit_id" in al.columns:
+            al = al[~al["unit_id"].astype(str).str.contains("#", regex=False)]
         c1, c2, c3 = st.columns(3)
         c1.metric("Số dự báo đã chấm", len(al))
-        c2.metric("Độ trễ p50 (ms)", f"{al['latency_ms'].median():.0f}")
-        c3.metric("Cảnh báo đang bật", int(al["alert"].sum()))
-        st.dataframe(al[al["alert"]].head(200))
+        c2.metric("Độ trễ p50 (ms)", f"{al['latency_ms'].median():.0f}" if len(al) else "--")
+        c3.metric("Cảnh báo đang bật", int(al["alert"].sum()) if len(al) else 0)
+        st.dataframe(al[al["alert"]].head(200) if len(al) else al)
         if st.button("Làm mới"):
             st.rerun()
     else:

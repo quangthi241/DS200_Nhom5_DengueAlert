@@ -36,10 +36,14 @@ def test_station_map_radius():
 
 def test_combine_both_fills_from_power():
     k = {"unit_id": "U", "month": pd.Timestamp("2005-01-01")}
-    g = pd.DataFrame([dict(k, tmean=25.0, prcp_sum=np.nan, climate_source="ghcn")])
-    p = pd.DataFrame([dict(k, tmean=26.0, prcp_sum=100.0, rh_mean=80.0, climate_source="power"),
+    g = pd.DataFrame([dict(k, tmean=25.0, prcp_sum=np.nan, climate_coverage=0.9, n_stations=2.0,
+                           climate_source="ghcn")])
+    p = pd.DataFrame([dict(k, tmean=26.0, prcp_sum=100.0, rh_mean=80.0, climate_coverage=1.0,
+                           n_stations=0.0, climate_source="power"),
                       dict(k, month=pd.Timestamp("2005-02-01"), tmean=27.0, prcp_sum=50.0, rh_mean=70.0,
-                           climate_source="power")])
+                           climate_coverage=1.0, n_stations=0.0, climate_source="power")])
     c = combine_sources(g, p, "both").sort_values("month").reset_index(drop=True)
     assert c.loc[0, "tmean"] == 25.0 and c.loc[0, "prcp_sum"] == 100.0 and c.loc[0, "rh_mean"] == 80.0
+    assert c.loc[0, "climate_coverage"] == 0.9 and c.loc[0, "n_stations"] == 2.0
     assert c.loc[1, "climate_source"] == "power" and c.loc[1, "tmean"] == 27.0
+    assert c.loc[1, "climate_coverage"] == 1.0 and c.loc[1, "n_stations"] == 0.0

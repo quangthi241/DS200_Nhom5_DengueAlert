@@ -13,8 +13,8 @@ Hệ thống dữ liệu lớn cảnh báo sớm **vượt ngưỡng dịch số
 ├── configs/default.yaml        # mọi tham số của spec (K, k_sigma, delay, split, nguồn a/b/c, …)
 ├── configs/name_crosswalk.csv  # sửa tay tên đơn vị không ghép được tự động
 ├── docker/                     # Kafka (KRaft) + Spark standalone (1 master, 2 worker)
-├── scripts/run_scaling.sh      # S1–S4 với 1/2/4 worker
-├── scripts/run_s5.sh           # S5 streaming ở 3 mức tải
+├── scripts/run_scaling.sh      # S1–S4 với 1/2/4 luồng (local[N])
+├── scripts/run_s5.sh           # S5 streaming ở 3 mức tải (mặc định nguồn c)
 ├── src/denguealert/
 │   ├── config.py               # đọc YAML, ${DENGUE_DATA}, quy tắc split
 │   ├── normalize.py            # OpenDengue -> chuỗi tháng/đơn vị (tham chiếu pandas)
@@ -63,16 +63,16 @@ OpenDengue V1.3.1, sáu nước VNM, KHM, LAO, PHL, MYS, THA:
 - Tỷ lệ vượt ngưỡng ở VN: train 5,9%, val 3,4%, test 9,1%.
 - Ghép tên tỉnh VN với geoBoundaries: **64/64** (63 khớp chính xác, Hà Tây ánh xạ qua crosswalk về Hà Nội).
 
-## Việc nhóm cần làm (điểm mở rộng có chủ đích)
+## Trạng thái thực thi (cập nhật 2026-12-29)
 
-| Việc | Ở đâu | Mặc định hiện có |
+| Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
-| Chạy toàn bộ pipeline trên dữ liệu đầy đủ (GHCN 1993–2024, nguồn BRA/COL/MEX/PER/TWN) | `RUNBOOK.md` | Code chạy được; mới thử trên 6 nước, chưa có khí hậu |
-| Tải ranh giới ADM1/ADM2 cho các nước còn lại, bổ sung `name_crosswalk.csv` cho đơn vị chưa ghép | `ingest/download_boundaries`, `jobs/unit_centroids` | VN 64/64 |
-| Chạy job Spark trên Java/Colab/Docker lần đầu, sửa lỗi môi trường nếu có | `jobs/`, `streaming/` | Viết theo API PySpark 3.5, **chưa chạy được ở máy tạo code (không có Java)** |
-| M2 GRU (tùy chọn): tinh chỉnh kiến trúc/epoch trên Colab GPU | `models/gru.py`, `run_e2 --with-gru` | GRU nhỏ chạy được khi có torch |
-| Tinh chỉnh siêu tham số LightGBM (chỉ theo val) | `configs/default.yaml` → `lightgbm` | Tham số mặc định hợp lý |
-| Đo S5 ở 3 mức tải và quay video demo | `scripts/run_s5.sh`, `dashboard/app.py` | Script sẵn |
+| Dữ liệu đầy đủ (GHCN 1993–2024, POWER, ranh giới 10 nước, nguồn BRA/COL/MEX/PER/TWN) | Đã chạy | 1.987/1.988 đơn vị có tâm; VN 64/64 tỉnh, `tmean` đủ 100% sau bù POWER |
+| Job Spark batch (`S1`–`S4`, `dengue_normalize`, `climate_monthly`, `build_features`) | Đã chạy | Chạy bằng `local[1/2/4]` trên Spark 3.5; kiểm thử Spark đạt |
+| Mô hình & thực nghiệm (`E0`–`E4`), mở cổng test (`make_report --final`) | Đã chạy | Hoàn tất ngày 2026-12-10; `tab_monthly_bench` bổ sung 2026-12-16; `tab_event` thêm cột FA hợp 3 tầm 2026-12-29 |
+| Streaming Kafka `S5` (`run_s5.sh c`) & Dashboard (`dashboard/app.py`) | Đã chạy | Ổn định ở 200 msg/s, trần 1.188,6 msg/s; dashboard có lọc `run_tag` và ẩn đơn vị `#k` |
+| M2 GRU (tùy chọn) | Đã bỏ | Theo `budget.md` (đặc tả §11); giữ `models/gru.py` tham khảo, chưa đánh giá |
+| Kiểm thử `pytest` | 28/28 đạt | Bao gồm cả kiểm thử Spark và kiểm thử không rò rỉ |
 
 ## Ghi chú thực thi (khác biệt nhỏ so với câu chữ spec, cùng ý nghĩa)
 

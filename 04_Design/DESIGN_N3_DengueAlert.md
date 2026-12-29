@@ -169,7 +169,7 @@ Mỗi tầm h có một mô hình riêng. Seed ∈ {0, 1, 2}; báo cáo trung b�
 |---|---|
 | `tab_e0_coverage.tex` | Nước & Vai trò & Độ phân giải & Năm & Số đơn vị & Số unit-tháng có nhãn & Số onset & Độ phủ khí hậu |
 | `tab_main.tex` (VN test) | Mô hình & PR-AUC h=1 & PR-AUC h=2 & PR-AUC h=3 & ROC-AUC (TB 3 tầm) & Brier (TB 3 tầm) |
-| `tab_event.tex` (VN test) | Mô hình & Detection rate & Lead time TB (tháng) & Cảnh báo sai / unit-năm & F1@τ (h=1) |
+| `tab_event.tex` (VN test) | Mô hình & Detection rate & Lead time TB (tháng) & FA (h=1) / unit-năm & FA (hợp 3 tầm) / unit-năm & F1@τ (h=1) |
 | `tab_transfer.tex` | Thiết lập & Nguồn & PR-AUC h=1 & h=2 & h=3 & Δ so với M1 (h=1) |
 | `tab_seasia.tex` (đích phụ) | Nước & B0 & M1 & T1 (PR-AUC h=1) & Số onset |
 | `tab_ablation.tex` | Biến thể & PR-AUC h=1 & h=2 & h=3 & Δ so với đầy đủ (h=1) |
@@ -244,3 +244,5 @@ Hạ tầng: Spark 3.5 (local[N] trên laptop hoặc standalone 1 master + 2–3
 | 2026-11-30 | File dự đoán có thêm cột `onset_target` | Cần để tính lead time theo sự kiện |
 | 2026-11-30 | Biến thể nhãn trong E4 (k_sigma 1,5/2,5, p75) làm đổi tỷ lệ dương, nên **không so sánh trực tiếp PR-AUC** với nhãn mặc định. Cột Δ của các dòng này dùng **lift** = (PR-AUC − tỷ lệ dương) so với lift của cấu hình đầy đủ, đánh dấu (*); kèm lead time | PR-AUC phụ thuộc tỷ lệ dương |
 | 2026-11-30 | SHAP tính trên val VN; Philippines có cả đơn vị Admin1 và Admin2 nên cần tải ranh giới cả hai cấp | Theo hiện trạng dữ liệu |
+| 2026-12-16 | Bổ sung quy đổi chỉ số cấp tháng (`tab_monthly_bench.tex`, $\tau_{\text{Youden}}$ chọn trên val, BSS so với B0) và bảng đối chiếu định vị với hệ thống quốc tế (`tab_ext_bench`, thêm 4 tài liệu tham khảo) | Không huấn luyện lại, tính từ dự đoán test đóng băng ngày 10/12 |
+| 2026-12-29 | Rà soát theo `REVIEW_DO_AN.md`: bổ sung cột cảnh báo sai hợp cả 3 tầm (`false_alarms_any_horizon_per_unit_year`) vào `tab_event.tex` (6 cột), sửa lỗi `combine_sources` thiếu `climate_coverage`/`n_stations` ở dòng thuần POWER, tách `ghcn_parquet_bench` khỏi dữ liệu mô hình, cách ly `make_report` không `--final` vào `val_preview/`, lưu `cols_T1_{source}.json` riêng, cập nhật `run_s5.sh` mặc định nguồn `c` và chờ rút backlog, thêm lọc `run_tag`/`#` cho dashboard, và chỉnh sửa toàn bộ diễn giải vượt bằng chứng trong báo cáo LaTeX | Giữ nguyên kết quả mô hình và cổng test đã mở; chỉ thêm cột tính lại từ dự đoán đóng băng |

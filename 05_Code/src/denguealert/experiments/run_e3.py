@@ -62,6 +62,7 @@ def main():
                     out["T1"].append(pred_frame(ev, gbm.predict(t1, ev, cols), "T1", "E3", seed, grp))
                     if seed == seeds[0] and iso in cfg["countries"]["target_main"]:
                         t1.save_model(str(mdir / f"T1_{grp}_h{h}.txt"))
+                        (mdir / f"cols_T1_{grp}.json").write_text(json.dumps(cols))
                         (mdir / "cols.json").write_text(json.dumps(cols))
                     for w in ex["pooled_weights"]:
                         t2 = gbm.fit_t2(s_tr, tr, va, cols, P, seed, w)

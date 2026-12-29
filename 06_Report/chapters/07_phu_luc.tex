@@ -7,10 +7,10 @@
 \addcontentsline{toc}{section}{Phụ lục}
 \renewcommand{\thesubsection}{\Alph{subsection}}
 
-\subsection{Quy trình thực nghiệm bắt buộc}
+\subsection{Quy trình thực nghiệm đã áp dụng}
 \label{app:protocol}
 
-Nhóm phải theo quy trình này khi chạy E0--E4 và S1--S5. Lệnh chính xác, đủ cờ, nằm trong \code{05\_Code/RUNBOOK.md}.
+Quy trình thực nghiệm nhóm đã áp dụng khi chạy E0--E4 và S1--S5 (lệnh chính xác nằm trong \code{05\_Code/RUNBOOK.md}):
 Khi phụ lục và RUNBOOK khác nhau về lệnh, theo RUNBOOK. Khi khác nhau về phương pháp, theo đặc tả
 \code{04\_Design/}\allowbreak\code{DESIGN\_N3\_DengueAlert.md}. Năm quy tắc:
 \begin{enumerate}
@@ -58,7 +58,7 @@ S3, S4 & \code{jobs.station\_unit\_join --join broadcast|shuffle}, \code{jobs.cl
 \addlinespace
 E1, E2 & \code{experiments.run\_e1}, \code{experiments.run\_e2} & \code{O/preds/E1\_*.parquet}, \code{E2\_*.parquet} & \code{tab\_main.tex}, \code{tab\_event.tex} (Bảng~\ref{tab:main}, \ref{tab:event}) \\
 \addlinespace
-E3 & \code{experiments.run\_e3 --groups a b c} & \code{O/preds/E3\_*.parquet}, \code{O/e3\_curve.csv} & \code{tab\_transfer.tex}, \code{tab\_seasia.tex}, \code{fig\_e3\_curve.pdf} \\
+E3 & \code{experiments.run\_e3 --groups a b c} & \code{O/preds/E3\_*.parquet}, \code{O/preds/E3\_\{M1k,T1k\}\_*.parquet} & \code{tab\_transfer.tex}, \code{tab\_seasia.tex}, \code{fig\_e3\_curve.pdf} \\
 \addlinespace
 Chọn & \code{experiments.run\_e3} (chọn trên val) & \code{models/taus\_T1\_\{a|b|c\}.json} (ngưỡng $\tau_h$ chọn trên val) & Cấu hình T1 cho E4, S5 \\
 \addlinespace
@@ -94,7 +94,7 @@ làm slide và quay demo.
   \gtask{3}{5}{8}{black}{Tấn: hỗ trợ ablation, \code{budget.md}}
   \gtask{4}{0}{1}{badred}{Thi: Spark + Kafka (Docker)}
   \gtask{5}{1}{3}{badred}{Thi: S2 benchmark CSV/Parquet}
-  \gtask{6}{3}{5}{badred}{Thi: S3 broadcast/shuffle, 1$\to$4 worker}
+  \gtask{6}{3}{5}{badred}{Thi: S3 broadcast/shuffle, 1$\to$4 luồng}
   \gtask{7}{5}{8}{badred}{Thi: S5 Kafka phát lại, độ trễ}
   \gtask{8}{0}{1}{okgreen}{Thu: đọc tài liệu, định nghĩa ngưỡng}
   \gtask{9}{1}{3}{okgreen}{Thu: E1 baseline B0--B2}
@@ -110,7 +110,7 @@ làm slide và quay demo.
   \fill[badred] (1,-0.55*0) circle (2.5pt);
   \node[fnote, anchor=west, text=badred] at (1.1,0.12) {go/no-go};
 \end{tikzpicture}
-\caption{Lịch \textbf{đề xuất} 10 tuần theo thành viên. Xám: dữ liệu và tổng hợp; xanh dương: Spark batch; đỏ: hệ
+\caption{Lịch thực hiện 10 tuần theo thành viên. Xám: dữ liệu và tổng hợp; xanh dương: Spark batch; đỏ: hệ
 thống và streaming; xanh lá: mô hình; cam: phân tích và hiển thị.}
 \label{fig:gantt}
 \end{figure}
@@ -162,10 +162,10 @@ thống và streaming; xanh lá: mô hình; cam: phân tích và hiển thị.}
 
 \begin{itemize}[label=$\square$]
   \item Phiên bản dữ liệu cố định: OpenDengue V1.3.1; danh sách năm GHCN và ngày tải ghi trong \code{outputs/budget.md}.
-  \item Phiên bản phần mềm cố định trong \code{requirements.txt} / \code{pyproject.toml} và ảnh Docker (Spark 3.5, Kafka KRaft).
+  \item Phiên bản phần mềm khai báo trong \code{05\_Code/pyproject.toml} và ảnh Docker (Spark 3.5, Kafka KRaft).
   \item Seed \{0, 1, 2\} cho mọi mô hình; tham số trong \code{configs/*.yaml}, không sửa trong mã.
   \item Chia dữ liệu theo Bảng~\ref{tab:split}; test chỉ đọc bởi \code{make\_report.py --final}.
-  \item Kiểm thử đơn vị đạt (\code{pytest}), gồm kiểm thử rò rỉ, kiểm thử ngưỡng endemic channel và kiểm thử lead time trên dữ liệu giả lập có đáp án biết trước.
-  \item Số đo hệ thống ghi kèm cấu hình máy (CPU, RAM, ổ đĩa), phiên bản Spark và số partition.
+  \item Kiểm thử đơn vị đạt (\code{pytest}: 28/28), gồm kiểm thử rò rỉ, kiểm thử ngưỡng endemic channel, kiểm thử Spark và kiểm thử lead time trên dữ liệu giả lập có đáp án biết trước.
+  \item Cấu hình máy đo hệ thống: AMD Ryzen 7 5700U (8 nhân/16 luồng), 37\,GiB RAM, ổ cứng NVMe SSD, Linux x86\_64, Apache Spark 3.5 (\code{local[1/2/4]}, \code{driver\_memory=6g}, \code{shuffle\_partitions=64}).
   \item Mọi bảng và hình trong báo cáo được sinh lại bằng một lệnh \code{make\_report.py --final}.
 \end{itemize}

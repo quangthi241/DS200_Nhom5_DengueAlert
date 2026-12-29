@@ -88,7 +88,10 @@ def main():
     mfile = path(cfg, "models", f"T1_{a.shap_source}_h1.txt")
     if mfile.exists():
         booster = lgb.Booster(model_file=str(mfile))
-        cols = json.loads(path(cfg, "models", "cols.json").read_text())
+        cols_p = path(cfg, "models", f"cols_T1_{a.shap_source}.json")
+        if not cols_p.exists():
+            cols_p = path(cfg, "models", "cols.json")
+        cols = json.loads(cols_p.read_text())
         f = load_features(cfg)
         rows = f[(f["country"].isin(cfg["countries"]["target_main"])) & (f["horizon"] == 1) & (f["split"] == "val")]
         contrib = booster.predict(rows[cols], pred_contrib=True)[:, :-1]

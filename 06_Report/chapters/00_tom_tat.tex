@@ -19,24 +19,34 @@ hồi quy logistic, LightGBM, và học chuyển giao huấn luyện trước tr
 hiển thị trên dashboard.
 
 Đánh giá theo quyết định: PR-AUC, tỷ lệ phát hiện khởi phát dịch, số tháng báo trước, số cảnh báo sai mỗi
-unit-năm và đường cong chi phí. Về hệ thống, đo speedup 1$\to$4 worker, lợi ích của Parquet và partition
+unit-năm (cả riêng $h=1$ và hợp 3 tầm) và đường cong chi phí. Về hệ thống, đo speedup 1$\to$4 luồng (\code{local[1]}--\code{local[4]}), lợi ích của Parquet và partition
 pruning, broadcast so với shuffle join, thông lượng và độ trễ streaming. Do OpenDengue không có số liệu cấp tỉnh
 của Việt Nam sau năm 2010, toàn bộ đánh giá theo tỉnh là \emph{hồi cứu} trên giai đoạn 1994--2010.
 
 \textbf{Kết quả.} Trên tập test Việt Nam 2007--2010 (117 khởi phát dịch), mô hình LightGBM (\textbf{M1}) đạt PR-AUC
-$0{,}529$ ($h=1$), $0{,}390$ ($h=2$) và $0{,}330$ ($h=3$), vượt xa baseline mùa vụ B0 ($0{,}102$) và persistence B1
-($0{,}234$). Học chuyển giao tiếp tục nâng PR-AUC $h=1$ lên $0{,}559$ với \textbf{T1 tinh chỉnh} (nguồn châu Á, lead
-time trung bình $1{,}13$ tháng, $0{,}56$ cảnh báo sai/unit-năm) và $0{,}597$ với \textbf{T2 gộp} (nguồn Mỹ Latinh, giảm
-$65\%$ chi phí so với B0 ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$), đồng thời cải thiện mạnh 4 nước đích phụ Đông
-Nam Á (Campuchia $0{,}242 \to 0{,}499$, Malaysia $0{,}278 \to 0{,}555$). Về hệ thống, Parquet nén dữ liệu khí hậu
-$20\times$ ($13{,}67 \to 0{,}683$\,GB), kết hợp partition pruning tăng tốc truy vấn $18{,}4\times$ ($79{,}0 \to 4{,}3$\,s),
-pipeline mở rộng $2{,}61$--$3{,}11\times$ trên 4 worker và streaming đạt trần $1.188{,}6$\,msg/s ($\text{p50} = 3{,}6$\,s
-ở tải $200$\,msg/s).
+$0{,}529$ ($h=1$), $0{,}390$ ($h=2$) và $0{,}330$ ($h=3$), vượt rõ baseline mùa vụ B0 ($0{,}102$), persistence B1
+($0{,}234$) và hồi quy logistic B2 ($0{,}436$; ở $h=1$ chênh $+0{,}093$, CI 95\% $[0{,}030;\,0{,}161]$). Tuy nhiên,
+ablation trên 2 năm validation chưa đủ bằng chứng khẳng định đóng góp riêng của đặc trưng khí hậu so với chỉ dùng
+lịch sử ca bệnh. Học chuyển giao tiếp tục nâng PR-AUC $h=1$ lên $0{,}559$ với \textbf{T1 tinh chỉnh} (nguồn châu
+Á~c, thực tế chỉ còn Thái Lan; phân bố lead time: $51{,}3\%$ bỏ lỡ, $11{,}1\%$ báo ở $h=1$, $11{,}1\%$ ở $h=2$,
+$26{,}5\%$ ở $h=3$; cảnh báo sai $0{,}56$/unit-năm ở $h=1$ nhưng $1{,}50$/unit-năm khi hợp cả 3 tầm) và $0{,}597$
+với \textbf{T2 gộp} (nguồn Mỹ Latinh~a, giảm $65\%$ chi phí so với B0 ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$;
+cảnh báo sai $1{,}06$ ở $h=1$ và $1{,}19$ khi hợp 3 tầm). Ở 4 nước đích phụ Đông Nam Á, T1 cải thiện có ý nghĩa
+thống kê (CI 95\% không chứa 0) tại Campuchia ($0{,}242 \to 0{,}499$) và Malaysia ($0{,}278 \to 0{,}555$), trong khi
+Lào và Philippines tăng nhẹ nhưng CI chứa 0. Khi đối chiếu định vị với các hệ thống quốc tế (chỉ mang tính bối cảnh,
+không so sánh 1--1 do khác giai đoạn, ngưỡng dịch và đơn vị đánh giá), ROC-AUC ($0{,}841$--$0{,}864$, riêng $h=1$
+đạt $0{,}891$--$0{,}908$) và Brier Skill Score ($+0{,}247$ đến $+0{,}294$) của T1/T2 cùng cỡ với các hệ thống
+cảnh báo vận hành như D-MOSS và WHO-TDR EWARS. Về hệ thống, lọc biến khí hậu, loại bản ghi lỗi và chuyển sang
+Parquet giúp giảm dung lượng $20\times$ ($13{,}67 \to 0{,}683$\,GB), kết hợp partition pruning tăng tốc truy vấn
+$18{,}4\times$ ($79{,}0 \to 4{,}3$\,s), các job Spark batch tăng tốc $2{,}21$--$3{,}11\times$ khi tăng $1\to 4$ luồng
+(\code{local[N]}), và streaming theo kịp mức $200$\,msg/s ($\text{p50} = 3{,}6$\,s), đạt $495{,}5$\,msg/s ở mục tiêu
+$1.000$ và trần $1.188{,}6$\,msg/s.
 
-\textbf{Kết luận.} Mô hình khí hậu học máy (RQ1) vượt rõ baseline mùa vụ ở cả 3 tầm dự báo; học chuyển giao liên
-quốc gia (RQ2) mang lại lợi ích bền vững trên mọi kích thước dữ liệu đích $k \le 8$ năm và đặc biệt hiệu quả ở các
-nước ít dữ liệu; kiến trúc Spark + Kafka (RQ3) xử lý được bài toán khí hậu hàng chục GB và đáp ứng tốt luồng cảnh báo
-thời gian thực trên hạ tầng cụm nhỏ.
+\textbf{Kết luận.} Về RQ1, LightGBM vượt rõ các baseline B0/B1/B2 ở cả 3 tầm dự báo, nhưng trên 2 năm validation
+chưa đủ bằng chứng tách riêng lợi ích của biến khí hậu. Về RQ2, học chuyển giao cho tín hiệu cải thiện rõ với T2
+trên Việt Nam và T1 trên Campuchia/Malaysia, song một phần mức tăng có thể liên quan đến dữ liệu nguồn sau 2010
+chưa được tách riêng. Về RQ3, kiến trúc Spark + Kafka xử lý gọn dữ liệu khí hậu hàng chục GB và đáp ứng luồng
+cảnh báo ở tải vừa ($200$\,msg/s) trên máy đơn đa nhân (\code{local[N]}).
 
 \vspace{0.6em}
 \noindent\textbf{Từ khoá:} sốt xuất huyết, cảnh báo sớm, endemic channel, dữ liệu lớn, Apache Spark, Kafka,

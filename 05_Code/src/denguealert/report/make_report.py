@@ -116,7 +116,8 @@ class Ctx:
         self.split = "test" if final else "val"
         self.out = path(cfg, "outputs")
         rep = Path(cfg["paths"]["report_dir"])
-        self.tables, self.figs = rep / "tables", rep / "figures"
+        out_root = rep if final else (rep / "val_preview")
+        self.tables, self.figs = out_root / "tables", out_root / "figures"
         self.tables.mkdir(parents=True, exist_ok=True)
         self.figs.mkdir(parents=True, exist_ok=True)
         self.preds = seed_avg(load_preds(self.out))
@@ -185,7 +186,8 @@ def tab_main_event(ctx: Ctx):
         s1 = s[s["horizon"] == 1]
         f1 = M.f1_at(s1["y_true"], s1["p"], taus.get(1, np.inf))["f1"] if len(s1) else np.nan
         rows_ev.append([tex_escape(name), fnum(ev["detection_rate"]), fnum(ev["mean_lead"], 2),
-                        fnum(ev["false_alarms_per_unit_year"], 2), fnum(f1)])
+                        fnum(ev["false_alarms_per_unit_year"], 2),
+                        fnum(ev["false_alarms_any_horizon_per_unit_year"], 2), fnum(f1)])
     write_rows(ctx.tables, "tab_main.tex", rows_main)
     write_rows(ctx.tables, "tab_event.tex", rows_ev)
     return cat
@@ -298,6 +300,57 @@ def tab_stream(ctx: Ctx):
     write_rows(ctx.tables, "tab_stream.tex", rows)
 
 
+def tab_monthly_bench(ctx: Ctx, cat: dict[str, pd.DataFrame] | None = None):
+    """Bảng chỉ số cấp tháng (ROC-AUC, BSS, Sens, Spec, PPV, Acc) tại h=1 để đối chiếu hệ thống ngoài."""
+    cat = catalog(ctx, ctx.main) if cat is None else cat
+    b0 = cat.get("B0 Climatology")
+    if b0 is None or b0.empty:
+        return
+    b0_s = b0[b0["split"] == ctx.split]
+    if b0_s.empty:
+        return
+    keys = ["unit_id", "origin", "horizon"]
+    targets = [k for pfx in ("M1", "T1", "T2") for k in cat if k.startswith(pfx)]
+    rows = []
+    for name in targets:
+        d = cat[name]
+        va1 = d[(d["split"] == "val") & (d["horizon"] == 1)]
+        te = d[d["split"] == ctx.split]
+        te1 = te[te["horizon"] == 1]
+        if va1.empty or te1.empty:
+            continue
+        bss_h = []
+        for h in (1, 2, 3):
+            gh = te[te["horizon"] == h]
+            bh = b0_s[b0_s["horizon"] == h]
+            m = gh[keys + ["y_true", "p"]].merge(bh[keys + ["p"]], on=keys, suffixes=("", "_ref"))
+            if len(m):
+                bss_h.append(M.brier_skill_score(m["y_true"], m["p"], m["p_ref"]))
+        bss1 = bss_h[0] if bss_h else np.nan
+        bss_tb = float(np.nanmean(bss_h)) if bss_h else np.nan
+        roc1 = M.roc_auc(te1["y_true"], te1["p"])
+        taus = [
+            ("$\\tau_{F1}$", M.choose_threshold_f1(va1["y_true"], va1["p"])),
+            ("$\\tau_{\\text{Youden}}$", M.choose_threshold_youden(va1["y_true"], va1["p"])),
+        ]
+        lbl = tex_escape(name)
+        bss_str = f"{fsigned(bss1)} / {fsigned(bss_tb)}"
+        for idx, (tlbl, tau) in enumerate(taus):
+            st = M.classification_at(te1["y_true"], te1["p"], tau)
+            pct = lambda v: f"{fnum(100 * v, 1)}\\%"
+            if idx == 0:
+                rows.append([
+                    f"\\multirow{{2}}{{*}}{{{lbl}}}", tlbl,
+                    f"\\multirow{{2}}{{*}}{{{fnum(roc1)}}}",
+                    f"\\multirow{{2}}{{*}}{{{bss_str}}}",
+                    pct(st["sensitivity"]), pct(st["specificity"]), pct(st["ppv"]), pct(st["accuracy"]),
+                ])
+            else:
+                rows.append(["", tlbl, "", "", pct(st["sensitivity"]), pct(st["specificity"]),
+                             pct(st["ppv"]), pct(st["accuracy"])])
+    write_rows(ctx.tables, "tab_monthly_bench.tex", rows)
+
+
 # ------------------------------------------------------------------ hình
 def _plt():
     import matplotlib
@@ -392,7 +445,7 @@ def figures(ctx: Ctx, cat: dict | None, sysdf: pd.DataFrame | None):
                 ax.plot(g["workers"], g["speedup"], marker="o", label=f"{e} {c}")
         w = sorted(sysdf["workers"].unique())
         ax.plot(w, [x / w[0] for x in w], "k--", lw=0.8, label="lý tưởng")
-        ax.set_xlabel("Số worker"); ax.set_ylabel("Speedup"); ax.legend(fontsize=6)
+        ax.set_xlabel("Số luồng (local[N])"); ax.set_ylabel("Speedup"); ax.legend(fontsize=6)
         _save(ctx, plt, fig, "fig_scaling.pdf")
 
 
@@ -411,6 +464,7 @@ def main():
     (ctx.tables / "split_note.tex").write_text(note + "\n", encoding="utf-8")
     tab_e0(ctx)
     cat = tab_main_event(ctx)
+    tab_monthly_bench(ctx, cat)
     tab_transfer(ctx)
     tab_seasia(ctx)
     tab_ablation(ctx)

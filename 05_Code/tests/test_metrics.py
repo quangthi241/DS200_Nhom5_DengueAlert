@@ -22,6 +22,8 @@ def test_lead_time_and_detection_hand_case():
         _pred("C", "2009-01-01", 1, 0.1, 1, 1),
         # báo động sai ở h=1
         _pred("A", "2008-03-01", 1, 0.8, 0, 0), _pred("B", "2009-03-01", 1, 0.9, 0, 0),
+        # báo động sai chỉ ở h=2 (không đếm ở h=1, có đếm khi hợp cả 3 tầm)
+        _pred("C", "2009-04-01", 2, 0.85, 0, 0),
     ]
     d = pd.DataFrame(rows)
     lt = M.lead_times(d, taus).set_index("unit_id")["lead"]
@@ -31,6 +33,8 @@ def test_lead_time_and_detection_hand_case():
     assert np.isclose(ev["mean_lead"], 4 / 3)
     # h=1: 2 FP; unit-năm có dòng h=1: A-2008, B-2008, C-2009, B-2009 = 4
     assert np.isclose(ev["false_alarms_per_unit_year"], 2 / 4)
+    # hợp cả 3 tầm: 3 FP (A@2008-03, B@2009-03, C@2009-04) trên 4 unit-năm
+    assert np.isclose(ev["false_alarms_any_horizon_per_unit_year"], 3 / 4)
 
 
 def test_threshold_choice():
@@ -62,3 +66,17 @@ def test_cost_curve_and_bootstrap():
 
 def test_degenerate_labels_give_nan():
     assert np.isnan(M.pr_auc([0, 0, 0], [0.1, 0.2, 0.3]))
+
+
+def test_youden_classification_and_bss():
+    y = np.array([0, 0, 0, 1, 1, 1])
+    p = np.array([0.05, 0.10, 0.30, 0.60, 0.80, 0.90])
+    p_ref = np.full(6, 0.5)
+    t_yj = M.choose_threshold_youden(y, p)
+    assert 0.30 < t_yj <= 0.60
+    st = M.classification_at(y, p, t_yj)
+    assert st["sensitivity"] == 1.0 and st["specificity"] == 1.0 and st["far"] == 0.0
+    assert st["ppv"] == 1.0 and st["accuracy"] == 1.0
+    bss = M.brier_skill_score(y, p, p_ref)
+    assert bss > 0.5
+    assert np.isnan(M.brier_skill_score(y, p, y))

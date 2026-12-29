@@ -10,24 +10,25 @@ Thành viên: Trần Trọng Tấn (25210334) · Lê Quang Thi (25210337) · V�
 2. `04_Design/DESIGN_N3_DengueAlert.md`: **đặc tả thiết kế, nguồn sự thật duy nhất**.
 3. `04_Design/TASKS.md`: phân công 10 tuần theo người, tiêu chí hoàn thành, checklist go/no-go tuần 1.
 4. `05_Code/RUNBOOK.md`: lệnh chạy từng bước.
-5. `06_Report/main.pdf`: báo cáo LaTeX (36 trang). Các ô `[--]` màu đỏ do `make_report --final` tự điền.
+5. `06_Report/main.tex`: nguồn LaTeX báo cáo (biên dịch lại `main.pdf` bằng `latexmk -xelatex main.tex` sau khi cập nhật bảng/chương).
 
 ## Cấu trúc
 
 | Thư mục | Nội dung |
 |---|---|
 | `00_Admin/` | Bản đăng ký N3; bản mô tả chi tiết đề tài (`N3_DengueClimate.md`) |
-| `02_Papers/N3_dengue/` | 13 bài báo PDF + `README.md` danh mục 33 tài liệu, đánh dấu ưu tiên đọc |
+| `02_Papers/N3_dengue/` | 13 bài báo PDF + `README.md` danh mục 37 tài liệu, đánh dấu ưu tiên đọc |
 | `03_Datasets/README.md` | Nguồn dữ liệu, link tải, giấy phép |
 | `04_Design/` | Đặc tả thiết kế, phân công |
 | `05_Code/` | Mã nguồn Python/Spark/Kafka, kiểm thử, Docker, RUNBOOK |
-| `06_Report/` | Báo cáo LaTeX: `latexmk -xelatex main.tex`; `tables/`, `figures/` do code sinh |
-| `07_Slides/` | Dàn ý 16 slide và kịch bản demo |
+| `06_Report/` | Báo cáo LaTeX (`latexmk -xelatex main.tex`); `tables/`, `figures/` do `make_report.py` sinh |
+| `07_Slides/` | Script dựng slide (`build_slides.py`), `OUTLINE.md`, `DengueAlert_Nhom5.pptx` (17 slide chính + 2 phụ lục Q&A) |
 
-## Trạng thái khi bàn giao
+## Trạng thái hoàn thiện
 
-- Pipeline pandas đã chạy end-to-end trên dữ liệu OpenDengue thật; kiểm thử: 25 passed, 1 skipped.
-- **Spark jobs và Kafka streaming chưa từng được chạy** (máy chuẩn bị không có Java; test Spark bị skip). Việc đầu tiên của tuần 1: chạy trên Docker hoặc Colab.
+- Đã hoàn tất toàn bộ thực nghiệm mô hình (`E0`–`E4`), hiệu năng hệ thống Spark batch & Kafka streaming (`S1`–`S5`) và tổng hợp số liệu tập test (`make_report --final`).
+- Đã bổ sung đối chiếu định lượng & hạ tầng với các hệ thống cảnh báo thực tế (D-MOSS, E-DENGUE, WHO-TDR EWARS, Lowe et al.) trong `06_Report/chapters/04b_ket_qua.tex` (`tab_monthly_bench.tex`, `tab_ext_bench`) và Slide 14 của `07_Slides/DengueAlert_Nhom5.pptx`.
+- **Lưu ý biên dịch PDF:** `06_Report/main.pdf` cần được biên dịch lại trên máy có TeX Live (`cd 06_Report && latexmk -xelatex main.tex`) hoặc Overleaf để đồng bộ với các cập nhật mới nhất trong `chapters/` và `tables/`.
 
 ## Quy tắc
 

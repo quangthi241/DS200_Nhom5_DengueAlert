@@ -13,6 +13,7 @@ def extra(ap):
     ap.add_argument("--country", default="VNM")
     ap.add_argument("--years", nargs=2, type=int, default=[2001, 2010])
     ap.add_argument("--repeat", type=int, default=3)
+    ap.add_argument("--parquet", default="ghcn_parquet", help="tên thư mục Parquet trong processed/")
 
 
 def main():
@@ -21,7 +22,7 @@ def main():
 
     fips, (y0, y1) = ISO_TO_FIPS[a.country], a.years
     csvs = [str(path(cfg, "raw", "ghcn", "by_year", f"{y}.csv")) for y in range(y0, y1 + 1)]
-    pq = str(path(cfg, "processed", "ghcn_parquet"))
+    pq = str(path(cfg, "processed", a.parquet))
 
     def q_csv():
         d = spark.read.csv(csvs, header=True)

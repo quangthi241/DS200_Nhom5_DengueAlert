@@ -27,12 +27,38 @@ def brier(y, p) -> float:
     return float(brier_score_loss(y, p)) if len(y) else np.nan
 
 
+def brier_skill_score(y, p, p_ref) -> float:
+    """Brier Skill Score: 1 - BS(p) / BS(p_ref) so với mô hình tham chiếu."""
+    bs_ref = brier(y, p_ref)
+    if np.isnan(bs_ref) or bs_ref == 0.0:
+        return np.nan
+    return float(1.0 - brier(y, p) / bs_ref)
+
+
 def confusion(y, p, tau):
     y = np.asarray(y).astype(int)
     a = np.asarray(p) >= tau
     tp = int((a & (y == 1)).sum()); fp = int((a & (y == 0)).sum())
     fn = int((~a & (y == 1)).sum()); tn = int((~a & (y == 0)).sum())
     return tp, fp, fn, tn
+
+
+def classification_at(y, p, tau) -> dict:
+    """Chỉ số phân loại cấp dòng/tháng tại ngưỡng tau (đối chiếu EWARS/D-MOSS)."""
+    tp, fp, fn, tn = confusion(y, p, tau)
+    n = tp + fp + fn + tn
+    sens = tp / (tp + fn) if (tp + fn) else 0.0
+    spec = tn / (tn + fp) if (tn + fp) else 0.0
+    ppv = tp / (tp + fp) if (tp + fp) else 0.0
+    f1 = 2 * ppv * sens / (ppv + sens) if (ppv + sens) else 0.0
+    return {
+        "sensitivity": sens,
+        "specificity": spec,
+        "ppv": ppv,
+        "far": 1.0 - spec if (tn + fp) else 0.0,
+        "accuracy": (tp + tn) / n if n else np.nan,
+        "f1": f1,
+    }
 
 
 def f1_at(y, p, tau) -> dict:
@@ -56,6 +82,17 @@ def choose_threshold_f1(y, p) -> float:
         f = f1_at(y, p, t)["f1"]
         if f >= best:
             best, best_t = f, t
+    return float(best_t)
+
+
+def choose_threshold_youden(y, p) -> float:
+    """τ tối đa chỉ số Youden J = TPR - FPR (chọn trên val). Hoà -> τ lớn hơn."""
+    best, best_t = -2.0, 0.5
+    for t in _candidates(p):
+        st = classification_at(y, p, t)
+        j = st["sensitivity"] - st["far"]
+        if j >= best:
+            best, best_t = j, t
     return float(best_t)
 
 
@@ -99,11 +136,23 @@ def event_metrics(preds: pd.DataFrame, taus: dict[int, float], fa_horizon: int =
     sub = preds[preds["horizon"] == fa_horizon]
     _, fp, _, _ = confusion(sub["y_true"], sub["p"], taus.get(fa_horizon, np.inf))
     uy = unit_years(sub) if len(sub) else 0
+    fa_any = np.nan
+    if len(preds):
+        d = preds.copy()
+        d["target_month"] = pd.to_datetime(d["target_month"])
+        tau_s = d["horizon"].astype(int).map(taus).astype(float).fillna(np.inf)
+        d["alert"] = d["p"] >= tau_s
+        any_fp = d.groupby(["unit_id", "target_month"], as_index=False).agg(
+            y=("y_true", "first"), any_alert=("alert", "any"))
+        fp_any = int(((any_fp["y"] == 0) & any_fp["any_alert"]).sum())
+        uy_all = unit_years(d)
+        fa_any = fp_any / uy_all if uy_all else np.nan
     return {
         "n_onsets": int(len(lt)),
         "detection_rate": float((lt["lead"] > 0).mean()) if len(lt) else np.nan,
         "mean_lead": float(lt["lead"].mean()) if len(lt) else np.nan,
         "false_alarms_per_unit_year": fp / uy if uy else np.nan,
+        "false_alarms_any_horizon_per_unit_year": fa_any,
     }
 
 

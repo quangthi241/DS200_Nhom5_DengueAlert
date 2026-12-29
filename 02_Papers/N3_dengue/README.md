@@ -1,9 +1,6 @@
 # Tài liệu tham khảo cho đề tài N3 — DengueAlert
 
-Đây là toàn bộ 33 tài liệu được trích dẫn trong `06_Report/chapters/06_tham_khao.tex`. Mỗi mục đã được kiểm tra ngày 2026-11-30:
-- DOI qua Crossref API (đã đối chiếu tên tác giả, tạp chí, tập, trang);
-- arXiv qua arXiv export API;
-- LightGBM (không có DOI) qua OpenAlex.
+Đây là toàn bộ **37 tài liệu** được trích dẫn trong `06_Report/chapters/06_tham_khao.tex`. 33 mục gốc được kiểm tra ngày 2026-11-30 (DOI qua Crossref API, arXiv qua arXiv export API, LightGBM qua OpenAlex); 4 mục đối chiếu hệ thống thực tế được bổ sung và kiểm tra DOI qua Crossref ngày 2026-12-16:
 
 Có **13 bài** tải được PDF hợp pháp (open access hoặc arXiv). Các bài còn lại ghi DOI để tra qua thư viện trường.
 
@@ -44,6 +41,10 @@ Có **13 bài** tải được PDF hợp pháp (open access hoặc arXiv). Các 
 | `saito2015prc` ★ | Saito & Rehmsmeier (2015). The precision-recall plot is more informative than the ROC plot on imbalanced datasets. *PLOS ONE* 10(3) | 10.1371/journal.pone.0118432 | `2015_Saito_PrecisionRecallVsROC_Imbalanced.pdf` | Lý do PR-AUC là chỉ số chính |
 | `pan2010survey` | Pan & Yang (2010). A survey on transfer learning. *IEEE TKDE* 22(10) | 10.1109/TKDE.2009.191 | — | Lý thuyết học chuyển giao |
 | `zhuang2021survey` | Zhuang et al. (2021). A comprehensive survey on transfer learning. *Proc IEEE* 109(1) | 10.1109/JPROC.2020.3004555 | — | Lý thuyết học chuyển giao, negative transfer |
+| `cardenas2022ewars` | Cárdenas et al. (2022). EWARS-TDR for dengue outbreaks: chikungunya and Zika. *BMC Infect Dis* 22:235 | 10.1186/s12879-022-07197-6 | — | Bổ sung 16/12: đối chiếu chỉ số vận hành EWARS-TDR |
+| `lowe2016brazil` | Lowe et al. (2016). Evaluating probabilistic dengue risk forecasts for Brazil. *eLife* 5:e11285 | 10.7554/eLife.11285 | — | Bổ sung 16/12: đối chiếu hệ thống cảnh báo tại Brazil |
+| `campbell2026dmoss` | Campbell et al. (2026). Performance evaluation of operational D-MOSS in Vietnam. *PLOS Glob Public Health* | 10.1371/journal.pgph.0005867 | — | Bổ sung 16/12: đối chiếu đánh giá vận hành D-MOSS tại VN |
+| `areed2026edengue` | Areed et al. (2026). Updated ensemble forecasting model for Mekong Delta (E-DENGUE). *Wellcome Open Res* | 10.12688/wellcomeopenres.27274.1 | — | Bổ sung 16/12: đối chiếu mô hình ĐBSCL Việt Nam |
 
 **Ghi chú**
 - Bài Kafka gốc (Kreps et al., NetDB 2011) không có DOI và không xác minh được do bị giới hạn tốc độ API. Báo cáo thay bằng bài PVLDB 2015 của cùng nhóm tác giả, có DOI.

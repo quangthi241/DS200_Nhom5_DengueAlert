@@ -9,33 +9,44 @@
 
 Kết quả trên tập kiểm tra 2007--2010 cho phép trả lời trực tiếp cả ba câu hỏi nghiên cứu:
 \begin{itemize}
-  \item \textbf{RQ1 (Mô hình khí hậu vs baseline mùa vụ):} M1 LightGBM vượt rõ rệt các baseline trên cả 3 tầm dự báo
-        (PR-AUC $0{,}529 / 0{,}390 / 0{,}330$ so với B0 $0{,}102$ và B1 $0{,}234 / 0{,}166 / 0{,}138$; ROC-AUC trung bình
-        $0{,}840$). Kết hợp chuyển giao giúp đạt tỷ lệ phát hiện $48{,}7$--$53{,}8\%$ onset với lead time trung bình
-        $0{,}88$--$1{,}13$ tháng và giảm tới $65\%$ chi phí quyết định ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$,
-        đủ thời gian cho can thiệp phun hóa chất ($2$--$4$ tuần).
-  \item \textbf{RQ2 (Học chuyển giao liên quốc gia):} Huấn luyện trước trên miền nguồn giúp cải thiện rõ rệt các nước
-        đích thiếu dữ liệu khi tinh chỉnh (T1) hoặc gộp có trọng số (T2): PR-AUC $h=1$ của Việt Nam tăng từ $0{,}529$
-        lên $0{,}559$--$0{,}597$ (so với T0 zero-shot bị negative transfer ở nguồn Mỹ Latinh, $\Delta = -0{,}092$), và
-        lợi ích của T1 vẫn duy trì trên toàn bộ $k \in \{1,2,3,5,8\}$ năm dữ liệu đích (ở $k=8$ vẫn hơn $+0{,}048$),
-        đồng thời tăng mạnh hiệu năng ở cả 4 nước Đông Nam Á (Campuchia $+0{,}257$, Malaysia $+0{,}277$).
-  \item \textbf{RQ3 (Hiệu năng hệ thống dữ liệu lớn):} Định dạng Parquet nén GHCN $20\times$ ($13{,}67 \to 0{,}683$\,GB)
-        và kết hợp partition pruning tăng tốc truy vấn $18{,}4\times$; các tác vụ Spark batch đạt speedup $2{,}21$--$3{,}11\times$
-        khi mở rộng $1 \to 4$ worker; pipeline streaming Kafka + Structured Streaming theo kịp $200$\,msg/s với độ trễ
-        $\text{p50}=3{,}6$\,s và đạt thông lượng đỉnh $1.188{,}6$\,msg/s.
+  \item \textbf{RQ1 (Mô hình khí hậu vs baseline mùa vụ):} Cần tách làm hai vế. \emph{(a) So với baseline:} M1 LightGBM
+        vượt rõ B0, B1 và B2 ở cả 3 tầm dự báo (PR-AUC $0{,}529 / 0{,}390 / 0{,}330$; ở $h=1$ hơn B2 $+0{,}093$, CI 95\%
+        $[0{,}030;\,0{,}161]$). \emph{(b) Đóng góp riêng của khí hậu:} ablation trên 2 năm val chưa cho đủ bằng chứng
+        (bỏ khí hậu đạt $0{,}319 / 0{,}158 / 0{,}201$ so với đầy đủ $0{,}312 / 0{,}172 / 0{,}139$; CI 95\% của hiệu số
+        đều chứa 0). Về sự kiện, T1 (nguồn~c) phát hiện $48{,}7\%$ onset ($11{,}1\%$ ở $h=1$, $11{,}1\%$ ở $h=2$,
+        $26{,}5\%$ ở $h=3$; $51{,}3\%$ bỏ lỡ) với cảnh báo sai $0{,}56$/unit-năm ở $h=1$ và $1{,}50$/unit-năm khi hợp
+        cả 3 tầm; T2 giảm tới $65\%$ chi phí so với B0 ở tỷ lệ $C_{\text{miss}}/C_{\text{alarm}}=10$.
+  \item \textbf{RQ2 (Học chuyển giao liên quốc gia):} T2 gộp (nguồn Mỹ Latinh~a) đạt kết quả tốt nhất trên cả val
+        lẫn test và vượt M1 có ý nghĩa thống kê ở $h=1$ ($+0{,}068$, $[0{,}018;\,0{,}115]$) và $h=2$ ($+0{,}060$,
+        $[0{,}010;\,0{,}116]$), trong khi T1 (nguồn~c --- thực tế chỉ còn Thái Lan) có CI chứa 0 trên Việt Nam. Ở 4
+        nước Đông Nam Á, T1 cải thiện chắc chắn (CI không chứa 0) tại Campuchia ($+0{,}257$) và Malaysia ($+0{,}277$);
+        Lào và Philippines tăng nhẹ nhưng CI chứa 0. Cần lưu ý dữ liệu nguồn từ 2011 trở đi được dùng huấn luyện cho
+        giai đoạn đánh giá 2007--2010, nên một phần mức tăng có thể đến từ yếu tố này.
+  \item \textbf{RQ3 (Hiệu năng hệ thống dữ liệu lớn):} Lọc biến, bỏ lỗi \code{Q\_FLAG} và chuyển Parquet giúp giảm
+        dung lượng GHCN $20\times$ ($13{,}67 \to 0{,}683$\,GB), kết hợp partition pruning tăng tốc truy vấn $18{,}4\times$;
+        các tác vụ Spark batch tăng tốc $2{,}21$--$3{,}11\times$ khi tăng $1 \to 4$ luồng (\code{local[N]}) trên một máy
+        đơn; pipeline streaming theo kịp tải $200$\,msg/s ($\text{p50}=3{,}6$\,s), đạt $495{,}5$\,msg/s ở mục tiêu
+        $1.000$ và trần xử lý $1.188{,}6$\,msg/s (chưa theo kịp tải đầu vào $1.000$--$5.000$\,msg/s).
+  \item \textbf{Định vị so với hệ thống tổ chức quốc tế (không so sánh 1--1):} Trên quy đổi cấp tháng tại Việt Nam,
+        T1 và T2 đạt ROC-AUC $0{,}891$--$0{,}908$ ($h=1$), Brier Skill Score $+0{,}247$ đến $+0{,}294$, độ nhạy
+        $86{,}9$--$88{,}4\%$ kèm PPV $26{,}5$--$27{,}0\%$ tại $\tau_{\text{Youden}}$ (Accuracy $\tau_{F1}$ đạt $91{,}1\%$
+        so với mốc lớp đa số $90{,}9\%$). Các chỉ số phân biệt cùng cỡ với D-MOSS và EWARS nhưng khác giai đoạn, ngưỡng
+        dịch, đơn vị thời gian và nguồn dữ liệu nên chỉ mang tính định vị bối cảnh.
 \end{itemize}
 \emph{Ghi chú minh bạch về phạm vi thực thi (\code{outputs/budget.md}):} Theo phương án dự phòng ở đặc tả mục~11,
 nhóm bỏ mô hình tùy chọn M2 (GRU PyTorch) để tập trung kiểm chứng trọn vẹn chuỗi Spark--LightGBM--Kafka; việc nén
 GHCN 1993--2024 thực hiện theo 4 đợt (bật \code{partitionOverwriteMode=dynamic}) để phù hợp giới hạn ổ đĩa cục bộ;
-và ở phép đo streaming S5 mức $5.000$\,msg/s đã kéo dài thời gian chờ rút batch cho tới khi toàn bộ $46.080$ cảnh báo
-được ghi đủ.
+ở phép đo streaming S5 mức $5.000$\,msg/s đã kéo dài thời gian chờ rút batch cho tới khi toàn bộ $46.080$ cảnh báo
+được ghi đủ; phần quy đổi chỉ số cấp tháng (\code{tab\_monthly\_bench.tex}) bổ sung ngày 16/12/2026 và cột cảnh báo sai
+hợp 3 tầm bổ sung ngày 29/12/2026 đều tính từ file dự đoán test đã đóng băng ngày 10/12/2026 (không huấn luyện lại).
 
-Dù kết quả theo hướng nào, đồ án đóng góp ba sản phẩm dùng lại được:
+Đồ án đóng góp ba sản phẩm dùng lại được:
 \begin{enumerate}
   \item Một pipeline Spark mã nguồn mở biến hàng chục GB quan trắc thời tiết thành kho đặc trưng khí hậu cho mọi
         đơn vị hành chính trong OpenDengue.
-  \item Một giao thức đánh giá cảnh báo SXH theo quyết định: vượt ngưỡng, lead time, cảnh báo sai, chi phí.
-  \item Một bằng chứng định lượng về giá trị (hoặc giới hạn) của học chuyển giao liên quốc gia cho tỉnh Việt Nam.
+  \item Một giao thức đánh giá cảnh báo SXH theo quyết định: vượt ngưỡng, phân bố lead time, cảnh báo sai (riêng $h=1$
+        và hợp 3 tầm), chi phí.
+  \item Một đánh giá định lượng trung thực về lợi ích và giới hạn của học chuyển giao liên quốc gia cho tỉnh Việt Nam.
 \end{enumerate}
 
 \subsection{Hạn chế}
@@ -43,16 +54,20 @@ Dù kết quả theo hướng nào, đồ án đóng góp ba sản phẩm dùng 
 \begin{itemize}
   \item \textbf{Đánh giá hồi cứu:} số liệu cấp tỉnh của Việt Nam trong OpenDengue dừng ở 2010; kết quả theo tỉnh
         không chứng minh hiệu quả trên giai đoạn gần đây, khi khí hậu, đô thị hóa và hệ thống giám sát đã thay đổi.
-  \item \textbf{Chất lượng nhãn:} số ca báo cáo bị báo thiếu và báo muộn; định nghĩa ca bệnh khác nhau giữa các
-        nước và các năm. Ngưỡng endemic channel phụ thuộc vào chính lịch sử báo cáo đó.
-  \item \textbf{Khí hậu thô:} mạng trạm GHCN ở Việt Nam thưa (16--17 trạm có số liệu dài); POWER là dữ liệu lưới
-        độ phân giải thấp; khí hậu tại tâm tỉnh không đại diện cho toàn tỉnh.
+  \item \textbf{Chất lượng nhãn và trộn cấp hành chính:} số ca báo cáo bị báo thiếu và báo muộn; định nghĩa ca bệnh
+        khác nhau giữa các nước và các năm. Ngoài ra, OpenDengue của Philippines (15 Admin1 + 65 Admin2) và Peru (14
+        Admin1 + 31 Admin2) trộn lẫn hai cấp hành chính có thể chồng lấn địa bàn/năm.
+  \item \textbf{Dữ liệu nguồn sau 2010:} trong RQ2, các năm nguồn $\ge 2011$ được dùng để huấn luyện mô hình đánh giá
+        trên test 2007--2010; cần chạy đối chứng chỉ dùng nguồn $\le 2004$ để tách riêng hiệu ứng này.
+  \item \textbf{Khí hậu thô và chưa tách bạch vai trò:} mạng trạm GHCN ở Việt Nam thưa (16--17 trạm có số liệu dài);
+        POWER là dữ liệu lưới độ phân giải thấp; ablation 2 năm val chưa đủ bằng chứng khẳng định khí hậu cải thiện dự báo.
   \item \textbf{Thiếu biến phi khí hậu:} không có mật độ dân số động, di chuyển, type huyết thanh lưu hành, can
         thiệp phòng chống dịch --- các yếu tố có thể quan trọng hơn khí hậu ở một số năm.
-  \item \textbf{Ít sự kiện:} số khởi phát ở tập test Việt Nam có thể nhỏ, nên khoảng tin cậy rộng
-        (phương án dự phòng: gộp tập test ĐNÁ, đặc tả mục 11).
-  \item \textbf{Khuếch đại cho đo tải:} thí nghiệm thông lượng S5 phát lại dữ liệu nhiều lần; số đo phản ánh khả
-        năng của hệ thống, không phải khối lượng báo cáo thật của một nước.
+  \item \textbf{Tập validation nhỏ và bị dùng nhiều lần:} tuy tập test Việt Nam có đủ 117 onset, tập val chỉ có 35
+        onset (tỷ lệ dương $3{,}4\%$ so với $9{,}1\%$ ở test) và được dùng đồng thời để dừng sớm, chọn nguồn, chọn trọng
+        số và chọn ngưỡng, dẫn tới phương sai lớn.
+  \item \textbf{Đo tải đơn máy:} thí nghiệm S1/S3/S4 chạy trên 1 máy (\code{local[1/2/4]}) và đo 1 lần; chưa đo đối
+        chứng \code{climate\_monthly --join shuffle}; S5 phát lại dữ liệu khuếch đại để kiểm thử khả năng xử lý.
 \end{itemize}
 
 \subsection{Hướng phát triển}

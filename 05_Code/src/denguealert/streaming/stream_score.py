@@ -35,7 +35,10 @@ def _models(mdir: str, source: str, horizons):
         import lightgbm as lgb
         from pathlib import Path
         p = Path(mdir)
-        _MODELS["cols"] = json.loads((p / "cols.json").read_text())
+        cp = p / f"cols_T1_{source}.json"
+        if not cp.exists():
+            cp = p / "cols.json"
+        _MODELS["cols"] = json.loads(cp.read_text())
         tf = p / f"taus_T1_{source}.json"
         _MODELS["taus"] = {int(k): v for k, v in json.loads(tf.read_text()).items()} if tf.exists() else {}
         for h in horizons:
@@ -64,7 +67,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config")
     ap.add_argument("--master")
-    ap.add_argument("--source", default="b", help="nhóm nguồn của mô hình T1 đã lưu bởi E3")
+    ap.add_argument("--source", default="c", help="nhóm nguồn của mô hình T1 đã lưu bởi E3")
     ap.add_argument("--run-tag", default="default", help="nhãn lần chạy (vd. tốc độ msg/s) cho bench S5")
     ap.add_argument("--topic-suffix", default="", help="trùng với producer --topic-suffix")
     ap.add_argument("--trigger", type=float, default=2.0, help="giây giữa các micro-batch")

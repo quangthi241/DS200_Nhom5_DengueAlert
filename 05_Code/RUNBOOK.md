@@ -31,7 +31,7 @@ cd docker && docker compose up -d --build && cd ..
 
 Làm lần lượt. Mục nào không đạt thì **dừng và sửa**.
 
-- [ ] `pytest -q`: 25 test pass. `test_spark_jobs.py` bị **skip** nếu máy không có Java. Trên máy có Java phải pass cả 27 test.
+- [ ] `pytest -q`: 26 test pass không cần Java (`test_spark_jobs.py` bị **skip** nếu thiếu Java). Trên máy có Java phải pass cả **28 test**.
 - [ ] `java -version` báo 17 (hoặc 11), và `python -c "import pyspark; print(pyspark.__version__)"` báo 3.5.x.
 - [ ] `df -h $DENGUE_DATA` còn ≥ 60 GB.
 - [ ] `docker compose ps`: kafka và spark-master đang `running`; Spark UI ở http://localhost:8080 thấy 2 worker.
@@ -90,9 +90,9 @@ python -m denguealert.features                                                  
 |---|---|---|---|
 | E1 | `python -m denguealert.experiments.run_e1` | `outputs/preds/E1_{B0,B1,B2}_-_0.parquet` | < 1 phút |
 | E2 | `python -m denguealert.experiments.run_e2` (+ `--with-gru` nếu làm M2) | `E2_M1_-_{0,1,2}.parquet` | 1–3 phút |
-| E3 | `python -m denguealert.experiments.run_e3 --groups a b c --curve-source b` | `E3_{T0,T1,T2,M1k,T1k}_{a,b,c}_{seed}.parquet`; `models/T0_*`, `T1_{grp}_h{h}.txt`, `cols.json`, `taus_T1_{grp}.json` | 30–90 phút (nguồn Brazil lớn). Chạy thử trước: `--groups c --seeds 0` |
+| E3 | `python -m denguealert.experiments.run_e3 --groups a b c --curve-source b` | `E3_{T0,T1,T2,M1k,T1k}_{a,b,c}_{seed}.parquet`; `models/T0_*`, `T1_{grp}_h{h}.txt`, `cols_T1_{grp}.json`, `cols.json`, `taus_T1_{grp}.json` | 30–90 phút (nguồn Brazil lớn). Chạy thử trước: `--groups c --seeds 0` |
 | E4 | `python -m denguealert.experiments.run_e4 --shap-source b` | `E4_M1-{variant}_-_0.parquet` (chỉ VN, chỉ val), `outputs/e4/shap_t1_h1.csv` | 5–10 phút |
-| Báo cáo (val) | `python -m denguealert.report.make_report` | `../06_Report/tables/*.tex`, `figures/*.pdf`, `split_note.tex` ghi "validation" | 1–3 phút |
+| Báo cáo (val) | `python -m denguealert.report.make_report` | `../06_Report/val_preview/tables/*.tex`, `val_preview/figures/*.pdf` (không ghi đè bản test) | 1–3 phút |
 
 **Ghi chú về E4:**
 - Biến thể `climate_ghcn`, `climate_power`, `climate_both` cần cả hai file `unit_climate_monthly_ghcn.parquet` và `unit_climate_monthly_power.parquet`.
@@ -133,8 +133,8 @@ python -m denguealert.streaming.stream_score --master local[4] --source b --run-
 python -m denguealert.streaming.producer --countries VNM --start 2001-01 --end 2010-12 --score-from 2007-01 --rate 200
 # Dừng terminal 1 (Ctrl+C), rồi tổng hợp:
 python -m denguealert.streaming.bench --run-tag demo --target-rate 200
-# Đo đủ 3 mức tải (200, 1000, 5000 msg/s; mức 5000 khuếch đại ×5):
-bash scripts/run_s5.sh b
+# Đo đủ 3 mức tải (200, 1000, 5000 msg/s; mức 5000 khuếch đại ×5; mặc định nguồn c):
+bash scripts/run_s5.sh c
 ```
 
 - Kết quả: `outputs/stream/alerts/` (Parquet), topic `dengue.alerts`, `outputs/sys/s5.csv`.

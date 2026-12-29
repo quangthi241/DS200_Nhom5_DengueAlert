@@ -6,7 +6,7 @@ import yaml
 from denguealert.config import DEFAULT_CONFIG, load_config
 from denguealert.report import make_report as R
 
-NCOLS = {"tab_e0_coverage.tex": 8, "tab_main.tex": 6, "tab_event.tex": 5, "tab_transfer.tex": 6,
+NCOLS = {"tab_e0_coverage.tex": 8, "tab_main.tex": 6, "tab_event.tex": 6, "tab_transfer.tex": 6,
          "tab_seasia.tex": 5, "tab_ablation.tex": 5, "tab_sys.tex": 6, "tab_stream.tex": 5}
 
 
@@ -85,6 +85,9 @@ def test_val_gate_and_figures(ctx):
     for f in ("fig_e3_curve.pdf", "fig_cost_curve.pdf", "fig_leadtime.pdf", "fig_scaling.pdf"):
         assert (ctx.figs / f).exists(), f
     assert ctx.split == "val"
+    assert ctx.tables.parent.name == "val_preview"
+    ctx_fin = R.Ctx(ctx.cfg, final=True, n_boot=0)
+    assert ctx_fin.tables.name == "tables" and ctx_fin.tables.parent.name != "val_preview"
 
 
 def test_number_format():

@@ -15,6 +15,7 @@ from .common import ISO_TO_FIPS, log_sys, setup, timer
 def extra(ap):
     ap.add_argument("--years", nargs=2, type=int)
     ap.add_argument("--countries", nargs="*")
+    ap.add_argument("--out", default="ghcn_parquet", help="tên thư mục đầu ra trong processed/")
 
 
 def main():
@@ -29,7 +30,7 @@ def main():
     schema = T.StructType([T.StructField(c, T.StringType()) for c in
                            ["ID", "DATE", "ELEMENT", "DATA_VALUE", "M_FLAG", "Q_FLAG", "S_FLAG", "OBS_TIME"]])
     elements = cfg["climate"]["elements"]
-    out = str(path(cfg, "processed", "ghcn_parquet", mkdir=True))
+    out = str(path(cfg, "processed", a.out, mkdir=True))
     with timer() as t:
         df = spark.read.csv(files, header=True, schema=schema)
         df = df.filter(F.col("ELEMENT").isin(elements) & F.col("Q_FLAG").isNull())
